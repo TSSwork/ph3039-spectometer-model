@@ -1,4 +1,4 @@
-"""Main Qt6 window assembling the wireframe layout: left status sidebar + Exp 17 / Exp 18 tabs."""
+"""Main Qt6 window assembling the clean light-mode workspace: stone sidebar + white Exp 17 / 18 canvas."""
 
 from __future__ import annotations
 
@@ -30,8 +30,8 @@ class SpectrometerMainWindow(QMainWindow):
 
     def __init__(self, initial_port: Optional[str] = None, start_demo: bool = False) -> None:
         super().__init__()
-        self.setWindowTitle("PH 3039 LEGO Mini-Spectrometer Studio — Experiments 17 & 18")
-        self.resize(1380, 840)
+        self.setWindowTitle("PH 3039 Mini-Spectrometer Studio — Experiments 17 & 18")
+        self.resize(1380, 850)
         self.setMinimumSize(1060, 680)
         self.setStyleSheet(APP_STYLESHEET)
 
@@ -40,54 +40,57 @@ class SpectrometerMainWindow(QMainWindow):
         central = QWidget()
         self.setCentralWidget(central)
         main_row = QHBoxLayout(central)
-        main_row.setContentsMargins(12, 12, 12, 12)
-        main_row.setSpacing(12)
+        main_row.setContentsMargins(0, 0, 0, 0)
+        main_row.setSpacing(0)
 
-        # Left Panel: Component Status & Live Telemetry
+        # Left Panel: Quiet stone-neutral sidebar separated by 1px hairline
         self.sidebar = ComponentStatusSidebar()
         main_row.addWidget(self.sidebar)
 
-        # Right Column: Top Tab Pills + Content Frame (matches wireframe)
-        right_col = QVBoxLayout()
-        right_col.setContentsMargins(0, 0, 0, 0)
-        right_col.setSpacing(10)
+        # Right Workspace: Pure white canvas with clean segmented top switcher
+        workspace = QWidget()
+        right_col = QVBoxLayout(workspace)
+        right_col.setContentsMargins(20, 14, 20, 16)
+        right_col.setSpacing(12)
 
-        tab_bar = QHBoxLayout()
-        tab_bar.setSpacing(10)
+        top_bar = QHBoxLayout()
+        top_bar.setSpacing(12)
 
-        self.btn_tab17 = QPushButton("Experiment 17  •  Minimum Deviation (D)")
+        seg_track = QFrame()
+        seg_track.setObjectName("SegmentedTrack")
+        seg_lay = QHBoxLayout(seg_track)
+        seg_lay.setContentsMargins(3, 3, 3, 3)
+        seg_lay.setSpacing(3)
+
+        self.btn_tab17 = QPushButton("Experiment 17 · Minimum Deviation (D)")
         self.btn_tab17.setObjectName("TabPill")
         self.btn_tab17.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_tab17.clicked.connect(lambda: self.select_tab(0))
 
-        self.btn_tab18 = QPushButton("Experiment 18  •  Critical Angle && Refractive Index (n)")
+        self.btn_tab18 = QPushButton("Experiment 18 · Critical Angle && Refractive Index (n)")
         self.btn_tab18.setObjectName("TabPill")
         self.btn_tab18.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_tab18.clicked.connect(lambda: self.select_tab(1))
 
-        self.lbl_rig_tag = QLabel("Manual USB-Only  |  A = 60.0°  |  R = 96 mm")
+        seg_lay.addWidget(self.btn_tab17)
+        seg_lay.addWidget(self.btn_tab18)
+
+        self.lbl_rig_tag = QLabel("Manual USB · A = 60.0° · R = 96 mm")
         self.lbl_rig_tag.setStyleSheet(badge_style("muted"))
 
-        tab_bar.addWidget(self.btn_tab17)
-        tab_bar.addWidget(self.btn_tab18)
-        tab_bar.addStretch()
-        tab_bar.addWidget(self.lbl_rig_tag)
-        right_col.addLayout(tab_bar)
-
-        content_frame = QFrame()
-        content_frame.setObjectName("ContentPanel")
-        c_lay = QVBoxLayout(content_frame)
-        c_lay.setContentsMargins(4, 4, 4, 4)
+        top_bar.addWidget(seg_track)
+        top_bar.addStretch()
+        top_bar.addWidget(self.lbl_rig_tag)
+        right_col.addLayout(top_bar)
 
         self.stack = QStackedWidget()
         self.tab17 = Experiment17Tab()
         self.tab18 = Experiment18Tab()
         self.stack.addWidget(self.tab17)
         self.stack.addWidget(self.tab18)
-        c_lay.addWidget(self.stack)
+        right_col.addWidget(self.stack, 1)
 
-        right_col.addWidget(content_frame, 1)
-        main_row.addLayout(right_col, 1)
+        main_row.addWidget(workspace, 1)
 
         # Wire signals
         self.sidebar.connect_requested.connect(self.connect_serial)
@@ -99,7 +102,6 @@ class SpectrometerMainWindow(QMainWindow):
         self.tab17.fit_updated.connect(self.tab18.set_exp17_fit)
         self.tab17.beep_requested.connect(lambda: self.send_rig_command("b"))
 
-        # Keyboard shortcut: Space captures Exp 17 peak when on Tab 0
         self._sc_capture = QShortcut(QKeySequence(Qt.Key.Key_Space), self)
         self._sc_capture.activated.connect(self._on_space_shortcut)
 

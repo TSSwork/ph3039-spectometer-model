@@ -1,4 +1,4 @@
-"""Experiment 18 Tab — Critical Angle (c) & Refractive Index (n) via Sensor R Intensity."""
+"""Experiment 18 Tab — Critical Angle (c) & Refractive Index (n) via Sensor R Intensity (Light UI)."""
 
 from __future__ import annotations
 
@@ -36,14 +36,14 @@ from .physics import (
 )
 from .serial_worker import SensorSample
 from .theme import (
-    ACCENT_AMBER,
-    ACCENT_CYAN,
-    ACCENT_GREEN,
-    ACCENT_ORANGE,
-    ACCENT_PURPLE,
-    ACCENT_RED,
+    ACCENT_COBALT,
+    ACCENT_EMERALD,
+    ACCENT_LASER,
+    ACCENT_VIOLET,
+    FONT_MONO,
+    TEXT_PRIMARY,
     badge_style,
-    make_dark_chart,
+    make_light_chart,
 )
 
 
@@ -71,37 +71,41 @@ class Experiment18Tab(QWidget):
         self._sample_divider = 0
 
         root = QVBoxLayout(self)
-        root.setContentsMargins(10, 10, 10, 10)
-        root.setSpacing(8)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(12)
 
-        # 1. KPI Summary Strip (5 clear physics cards)
-        kpi_row = QHBoxLayout()
-        kpi_row.setSpacing(8)
-        self.lbl_ic = self._add_stat_card(kpi_row, "CRITICAL INCIDENCE (i_c)", "—", ACCENT_ORANGE)
-        self.lbl_c = self._add_stat_card(kpi_row, "CRITICAL ANGLE (c)", "—", ACCENT_CYAN)
-        self.lbl_osr = self._add_stat_card(kpi_row, "HANDBOOK OŜR (2c)", "—", ACCENT_AMBER)
-        self.lbl_n18 = self._add_stat_card(kpi_row, "REFRACTIVE INDEX (n₁₈)", "—", ACCENT_GREEN)
-        self.lbl_xcheck = self._add_stat_card(kpi_row, "VS EXP 17 CHECK", "Pending", ACCENT_PURPLE)
-        root.addLayout(kpi_row)
+        # 1. Unified Metrics Ribbon
+        ribbon = QFrame()
+        ribbon.setObjectName("MetricRibbon")
+        r_lay = QHBoxLayout(ribbon)
+        r_lay.setContentsMargins(16, 11, 16, 11)
+        r_lay.setSpacing(0)
 
-        # 2. Controls Bar
-        ctrl_card = QFrame()
-        ctrl_card.setObjectName("Card")
-        c_lay = QHBoxLayout(ctrl_card)
-        c_lay.setContentsMargins(10, 8, 10, 8)
+        self.lbl_ic = self._add_metric_cell(r_lay, "Critical incidence (i_c)", "—", TEXT_PRIMARY, first=True)
+        self.lbl_c = self._add_metric_cell(r_lay, "Critical angle (c)", "—", TEXT_PRIMARY)
+        self.lbl_osr = self._add_metric_cell(r_lay, "Handbook OŜR (2c)", "—", TEXT_PRIMARY)
+        self.lbl_n18 = self._add_metric_cell(r_lay, "Refractive index (n₁₈)", "—", ACCENT_COBALT)
+        self.lbl_xcheck = self._add_metric_cell(r_lay, "Agreement vs Exp 17", "Pending", TEXT_PRIMARY)
+        root.addWidget(ribbon)
+
+        # 2. Compact Controls Strip
+        toolbar = QFrame()
+        toolbar.setObjectName("ToolbarStrip")
+        c_lay = QHBoxLayout(toolbar)
+        c_lay.setContentsMargins(12, 9, 12, 9)
         c_lay.setSpacing(8)
 
-        self.btn_record = QPushButton("Pause Sweep")
+        self.btn_record = QPushButton("Pause sweep")
         self.btn_record.setObjectName("PrimaryBtn")
         self.btn_record.clicked.connect(self._toggle_recording)
 
-        self.btn_clear = QPushButton("Clear Sweep")
-        self.btn_clear.setObjectName("DangerBtn")
+        self.btn_clear = QPushButton("Clear sweep")
+        self.btn_clear.setObjectName("GhostDangerBtn")
         self.btn_clear.clicked.connect(self.clear_sweep)
 
-        self.chk_manual_ic = QCheckBox("Manual i_c Cursor:")
+        self.chk_manual_ic = QCheckBox("Manual i_c cursor:")
         self.chk_manual_ic.setToolTip(
-            "Override auto -dI/di detector and slide the critical-angle knee cursor manually"
+            "Override auto -dI/di detector and position the critical-angle knee cursor manually"
         )
         self.chk_manual_ic.toggled.connect(self._on_manual_toggle)
 
@@ -114,12 +118,12 @@ class Experiment18Tab(QWidget):
         self.spn_manual_ic.setEnabled(False)
         self.spn_manual_ic.valueChanged.connect(lambda _v: self._reanalyze_and_refresh())
 
-        self.lbl_sweep_badge = QLabel("RECORDING (0 pts)")
+        self.lbl_sweep_badge = QLabel("Recording (0 pts)")
         self.lbl_sweep_badge.setStyleSheet(badge_style("ok"))
 
         self.btn_export_csv = QPushButton("Export CSV")
         self.btn_export_csv.clicked.connect(self.export_csv)
-        self.btn_export_png = QPushButton("Save Graph PNG")
+        self.btn_export_png = QPushButton("Save graph PNG")
         self.btn_export_png.clicked.connect(self.export_graph_png)
 
         c_lay.addWidget(self.btn_record)
@@ -131,20 +135,22 @@ class Experiment18Tab(QWidget):
         c_lay.addWidget(self.lbl_sweep_badge)
         c_lay.addWidget(self.btn_export_csv)
         c_lay.addWidget(self.btn_export_png)
-        root.addWidget(ctrl_card)
+        root.addWidget(toolbar)
 
-        # 3. Main Vertical Splitter: Top = Dual TIR Graphs, Bottom = Intensity vs Angle Table
+        # 3. Main Vertical Splitter: Print-ready Light TIR Graphs + Binned Table
         v_split = QSplitter(Qt.Orientation.Vertical)
         v_split.setChildrenCollapsible(False)
+        v_split.setHandleWidth(8)
 
         charts_split = QSplitter(Qt.Orientation.Horizontal)
         charts_split.setChildrenCollapsible(False)
+        charts_split.setHandleWidth(10)
 
         # Left Chart: Sensor R Intensity (A2) vs Prism Incidence Angle (i)
-        self.chart_tir, self.view_tir, self.ax_tir_x, self.ax_tir_y = make_dark_chart(
-            "Experiment 18: Sensor R Intensity (A2, A4 Diffuser) vs Incidence (i)",
-            "Prism Incidence Angle i (°)   [← TIR Region | Refraction →]",
-            "Sensor R Intensity A2 (net ADC)",
+        self.chart_tir, self.view_tir, self.ax_tir_x, self.ax_tir_y = make_light_chart(
+            "Sensor R intensity (A2, A4 diffuser) vs incidence (i)",
+            "Prism incidence angle i (°)  [← TIR | Refraction →]",
+            "Sensor R intensity A2 (net ADC)",
         )
         self.ax_tir_x.setRange(12.0, 52.0)
         self.ax_tir_y.setRange(0.0, 550.0)
@@ -152,51 +158,50 @@ class Experiment18Tab(QWidget):
         self.ser_raw = QScatterSeries()
         self.ser_raw.setName("Raw A2")
         self.ser_raw.setMarkerSize(5.0)
-        self.ser_raw.setColor(QColor("#38bdf888"))
-        self.ser_raw.setBorderColor(QColor("#38bdf844"))
+        self.ser_raw.setColor(QColor("#93C5FD"))
+        self.ser_raw.setBorderColor(QColor("#60A5FA"))
 
         self.ser_smooth = QLineSeries()
         self.ser_smooth.setName("Smoothed")
-        self.ser_smooth.setPen(QPen(QColor(ACCENT_ORANGE), 2.5))
+        self.ser_smooth.setPen(QPen(QColor(ACCENT_COBALT), 2.4))
 
         self.ser_fresnel = QLineSeries()
         self.ser_fresnel.setName("Fresnel R(i)")
-        f_pen = QPen(QColor(ACCENT_GREEN), 1.8, Qt.PenStyle.DashLine)
-        self.ser_fresnel.setPen(f_pen)
+        self.ser_fresnel.setPen(QPen(QColor(ACCENT_EMERALD), 1.8, Qt.PenStyle.DashLine))
 
         self.ser_ic_line = QLineSeries()
         self.ser_ic_line.setName("Knee i_c")
-        self.ser_ic_line.setPen(QPen(QColor(ACCENT_RED), 2.0, Qt.PenStyle.DotLine))
+        self.ser_ic_line.setPen(QPen(QColor(ACCENT_LASER), 1.9, Qt.PenStyle.DotLine))
 
         self.ser_live_dot = QScatterSeries()
         self.ser_live_dot.setName("Live")
-        self.ser_live_dot.setMarkerSize(10.0)
-        self.ser_live_dot.setColor(QColor("#facc15"))
-        self.ser_live_dot.setBorderColor(QColor("#ffffff"))
+        self.ser_live_dot.setMarkerSize(9.5)
+        self.ser_live_dot.setColor(QColor("#D97706"))
+        self.ser_live_dot.setBorderColor(QColor("#FFFFFF"))
 
         for ser in (self.ser_raw, self.ser_smooth, self.ser_fresnel, self.ser_ic_line, self.ser_live_dot):
             self.chart_tir.addSeries(ser)
             ser.attachAxis(self.ax_tir_x)
             ser.attachAxis(self.ax_tir_y)
 
-        # Right Chart: Transition Steepness (-dI/di) vs i (highlights exact knee under A4 broadening!)
-        self.chart_der, self.view_der, self.ax_der_x, self.ax_der_y = make_dark_chart(
-            "TIR Transition Edge Detector (-dI/di vs i)",
-            "Prism Incidence Angle i (°)",
-            "Intensity Drop Slope -dI/di (ADC/°)",
+        # Right Chart: Transition Edge Detector (-dI/di)
+        self.chart_der, self.view_der, self.ax_der_x, self.ax_der_y = make_light_chart(
+            "TIR transition slope (-dI/di vs i)",
+            "Prism incidence angle i (°)",
+            "Drop slope -dI/di (ADC/°)",
         )
         self.ax_der_x.setRange(12.0, 52.0)
         self.ax_der_y.setRange(0.0, 100.0)
 
         self.ser_slope = QLineSeries()
-        self.ser_slope.setName("-dI_R / di (Peak = i_c)")
-        self.ser_slope.setPen(QPen(QColor(ACCENT_PURPLE), 2.3))
+        self.ser_slope.setName("-dI/di (peak = i_c)")
+        self.ser_slope.setPen(QPen(QColor(ACCENT_VIOLET), 2.1))
 
         self.ser_slope_peak = QScatterSeries()
         self.ser_slope_peak.setName("Detected i_c")
-        self.ser_slope_peak.setMarkerSize(11.0)
-        self.ser_slope_peak.setColor(QColor(ACCENT_RED))
-        self.ser_slope_peak.setBorderColor(QColor("#ffffff"))
+        self.ser_slope_peak.setMarkerSize(10.5)
+        self.ser_slope_peak.setColor(QColor(ACCENT_LASER))
+        self.ser_slope_peak.setBorderColor(QColor("#FFFFFF"))
 
         for ser in (self.ser_slope, self.ser_slope_peak):
             self.chart_der.addSeries(ser)
@@ -205,19 +210,18 @@ class Experiment18Tab(QWidget):
 
         charts_split.addWidget(self.view_tir)
         charts_split.addWidget(self.view_der)
-        charts_split.setSizes([620, 400])
+        charts_split.setSizes([630, 390])
         v_split.addWidget(charts_split)
 
-        # Bottom Binned Data Table Card
-        tbl_card = QFrame()
-        tbl_card.setObjectName("Card")
-        t_lay = QVBoxLayout(tbl_card)
-        t_lay.setContentsMargins(9, 8, 9, 8)
+        # Bottom Table Section (flat)
+        tbl_wrap = QWidget()
+        t_lay = QVBoxLayout(tbl_wrap)
+        t_lay.setContentsMargins(0, 4, 0, 0)
         t_lay.setSpacing(6)
 
         t_hdr = QHBoxLayout()
-        t_title = QLabel("EXPERIMENT 18 — ANGLE vs INTENSITY PROFILE (BINNED)")
-        t_title.setObjectName("SectionTitle")
+        t_title = QLabel("Angle vs intensity profile (binned)")
+        t_title.setObjectName("SectionHeading")
         self.lbl_status_note = QLabel(
             "Rotate prism slowly from ~48° down to ~15° so Sensor R crosses the TIR knee."
         )
@@ -230,12 +234,12 @@ class Experiment18Tab(QWidget):
         self.table = QTableWidget(0, 6)
         self.table.setHorizontalHeaderLabels(
             [
-                "Bin #",
+                "#",
                 "Incidence i (°)",
                 "Sensor R A2 (ADC)",
-                "Norm Intensity (%)",
+                "Normalized (%)",
                 "Slope -dI/di",
-                "Optical Regime",
+                "Optical regime",
             ]
         )
         self.table.setAlternatingRowColors(True)
@@ -246,26 +250,38 @@ class Experiment18Tab(QWidget):
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
         t_lay.addWidget(self.table)
 
-        v_split.addWidget(tbl_card)
-        v_split.setSizes([420, 210])
+        v_split.addWidget(tbl_wrap)
+        v_split.setSizes([425, 215])
         root.addWidget(v_split, 1)
 
     @staticmethod
-    def _add_stat_card(parent_layout: QHBoxLayout, title: str, initial: str, color: str) -> QLabel:
-        card = QFrame()
-        card.setObjectName("StatCard")
-        lay = QVBoxLayout(card)
-        lay.setContentsMargins(10, 7, 10, 7)
+    def _add_metric_cell(
+        parent_layout: QHBoxLayout,
+        label: str,
+        initial: str,
+        value_color: str,
+        first: bool = False,
+    ) -> QLabel:
+        if not first:
+            div = QFrame()
+            div.setObjectName("MetricDivider")
+            parent_layout.addWidget(div)
+
+        cell = QWidget()
+        cell.setStyleSheet("background: transparent;")
+        lay = QVBoxLayout(cell)
+        lay.setContentsMargins(0 if first else 14, 0, 12, 0)
         lay.setSpacing(2)
-        lbl_t = QLabel(title)
+
+        lbl_t = QLabel(label)
         lbl_t.setObjectName("Muted")
         lbl_v = QLabel(initial)
         lbl_v.setStyleSheet(
-            f"color: {color}; font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 700; background: transparent;"
+            f"color: {value_color}; font-family: {FONT_MONO}; font-size: 15px; font-weight: 600; background: transparent;"
         )
         lay.addWidget(lbl_t)
         lay.addWidget(lbl_v)
-        parent_layout.addWidget(card, 1)
+        parent_layout.addWidget(cell, 1)
         return lbl_v
 
     def set_exp17_fit(self, fit: Exp17FitResult) -> None:
@@ -274,15 +290,15 @@ class Experiment18Tab(QWidget):
 
     def _toggle_recording(self) -> None:
         self._recording = not self._recording
-        self.btn_record.setText("Pause Sweep" if self._recording else "Resume Sweep")
+        self.btn_record.setText("Pause sweep" if self._recording else "Resume sweep")
         self._update_sweep_badge()
 
     def _update_sweep_badge(self) -> None:
         if self._recording:
-            self.lbl_sweep_badge.setText(f"RECORDING ({len(self._points)} pts)")
+            self.lbl_sweep_badge.setText(f"Recording ({len(self._points)} pts)")
             self.lbl_sweep_badge.setStyleSheet(badge_style("ok"))
         else:
-            self.lbl_sweep_badge.setText(f"PAUSED ({len(self._points)} pts)")
+            self.lbl_sweep_badge.setText(f"Paused ({len(self._points)} pts)")
             self.lbl_sweep_badge.setStyleSheet(badge_style("warn"))
 
     def _on_manual_toggle(self, checked: bool) -> None:
@@ -312,12 +328,10 @@ class Experiment18Tab(QWidget):
         self._update_crosscheck()
 
     def on_sample(self, sample: SensorSample) -> None:
-        # Always move live dot even if recording is paused
         self.ser_live_dot.replace([QPointF(sample.prism_deg, float(sample.net2))])
         if not self._recording:
             return
 
-        # Keep up to 1500 samples smoothly
         if len(self._points) >= 1500:
             self._points.pop(0)
         self._points.append(
@@ -332,7 +346,6 @@ class Experiment18Tab(QWidget):
         )
         self._update_sweep_badge()
 
-        # Re-run analysis every 3rd packet (~3.3 Hz) so UI stays effortlessly fast
         self._sample_divider += 1
         if self._sample_divider >= 3 or len(self._points) < 25:
             self._sample_divider = 0
@@ -342,7 +355,6 @@ class Experiment18Tab(QWidget):
         if not self._points:
             return
 
-        # Downsample raw scatter display if > 400 pts for ultra-crisp rendering
         step = max(1, len(self._points) // 400)
         raw_pts = [QPointF(p.i_deg, float(p.net2_a2)) for p in self._points[::step]]
         self.ser_raw.replace(raw_pts)
@@ -377,7 +389,6 @@ class Experiment18Tab(QWidget):
         if res.valid:
             self.ser_fresnel.replace([QPointF(x, y) for x, y in zip(res.fresnel_curve_i, res.fresnel_curve_y)])
             self.ser_ic_line.replace([QPointF(res.i_c_deg, ymin), QPointF(res.i_c_deg, ymax)])
-            # Peak dot on slope curve
             if res.binned_i and res.binned_slope:
                 nearest = min(range(len(res.binned_i)), key=lambda idx: abs(res.binned_i[idx] - res.i_c_deg))
                 self.ser_slope_peak.replace([QPointF(res.i_c_deg, res.binned_slope[nearest])])
@@ -404,7 +415,6 @@ class Experiment18Tab(QWidget):
         if not res.binned_i:
             self.table.setRowCount(0)
             return
-        # Show every ~1.0 deg (stride 4 on 0.25 deg grid) so table is super readable (~30 rows)
         stride = max(1, len(res.binned_i) // 32)
         indices = list(range(0, len(res.binned_i), stride))
         span = max(1.0, res.plateau_high - res.baseline_low)
@@ -417,13 +427,13 @@ class Experiment18Tab(QWidget):
             norm_pct = max(0.0, min(100.0, 100.0 * (inten - res.baseline_low) / span))
             if res.valid:
                 if abs(ang - res.i_c_deg) <= max(0.8, res.i_c_err):
-                    regime = "CRITICAL KNEE (i_c)"
+                    regime = "Critical knee (i_c)"
                 elif ang < res.i_c_deg:
-                    regime = "TIR (Total Reflection)"
+                    regime = "Total internal reflection"
                 else:
-                    regime = "Refraction / Partial R"
+                    regime = "Refraction / partial R"
             else:
-                regime = "Sweeping..."
+                regime = "Sweeping"
 
             vals = [
                 str(row_num + 1),
@@ -436,10 +446,10 @@ class Experiment18Tab(QWidget):
             for col, text in enumerate(vals):
                 item = QTableWidgetItem(text)
                 item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-                if col == 5 and "CRITICAL" in regime:
-                    item.setForeground(QColor(ACCENT_ORANGE))
-                elif col == 5 and "TIR" in regime:
-                    item.setForeground(QColor(ACCENT_GREEN))
+                if col == 5 and "Critical" in regime:
+                    item.setForeground(QColor(ACCENT_LASER))
+                elif col == 5 and "Total" in regime:
+                    item.setForeground(QColor(ACCENT_EMERALD))
                 self.table.setItem(row_num, col, item)
 
     def _update_crosscheck(self) -> None:
@@ -454,7 +464,7 @@ class Experiment18Tab(QWidget):
 
     def export_csv(self) -> None:
         if not self._points:
-            QMessageBox.information(self, "Nothing to Export", "Record a Sensor R sweep first.")
+            QMessageBox.information(self, "Nothing to export", "Record a Sensor R sweep first.")
             return
         default_name = f"exp18_critical_angle_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
         path, _ = QFileDialog.getSaveFileName(self, "Export Experiment 18 CSV", default_name, "CSV Files (*.csv)")
@@ -476,7 +486,7 @@ class Experiment18Tab(QWidget):
             w.writerow(["index", "ms", "i_deg", "sensr_a2_net", "arm_a1_net", "lit2", "dark2"])
             for idx, p in enumerate(self._points, start=1):
                 w.writerow([idx, p.ms, f"{p.i_deg:.2f}", p.net2_a2, p.net1_a1, p.lit2, p.dark2])
-        self.lbl_status_note.setText(f"Exported CSV → {path}")
+        self.lbl_status_note.setText(f"Saved CSV → {path}")
 
     def export_graph_png(self) -> None:
         default_name = f"exp18_tir_graph_{datetime.now().strftime('%Y%m%d_%H%M%S')}.png"
@@ -485,4 +495,4 @@ class Experiment18Tab(QWidget):
             return
         pixmap = self.view_tir.grab()
         pixmap.save(path, "PNG")
-        self.lbl_status_note.setText(f"Saved Graph PNG → {path}")
+        self.lbl_status_note.setText(f"Saved print-ready PNG → {path}")

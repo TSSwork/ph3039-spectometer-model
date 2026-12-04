@@ -1,4 +1,4 @@
-"""Experiment 17 Tab — Angle of Minimum Deviation (D) & Snell Curve Fitting."""
+"""Experiment 17 Tab — Angle of Minimum Deviation (D) & Snell Curve Fitting (Light UI)."""
 
 from __future__ import annotations
 
@@ -37,12 +37,13 @@ from .physics import (
 )
 from .serial_worker import SensorSample
 from .theme import (
-    ACCENT_CYAN,
-    ACCENT_GREEN,
-    ACCENT_ORANGE,
-    ACCENT_PURPLE,
+    ACCENT_COBALT,
+    ACCENT_EMERALD,
+    ACCENT_LASER,
+    FONT_MONO,
+    TEXT_PRIMARY,
     badge_style,
-    make_dark_chart,
+    make_light_chart,
 )
 
 HANDBOOK_TARGETS_DEG = (30, 40, 45, 50, 55, 60, 70)
@@ -73,67 +74,70 @@ class Experiment17Tab(QWidget):
         self._fit: Exp17FitResult = Exp17FitResult(valid=False)
         self._n_est_for_parallax: float = 1.515
 
-        # Live arm-sweep peak-hold state for current prism angle
         self._sweep_anchor_i: Optional[float] = None
         self._sweep_trace: Deque[Tuple[float, int]] = deque(maxlen=140)
         self._peak_sample: Optional[SensorSample] = None
         self._armed_for_auto = False
 
         root = QVBoxLayout(self)
-        root.setContentsMargins(10, 10, 10, 10)
-        root.setSpacing(8)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(12)
 
-        # 1. KPI Summary Strip
-        kpi_row = QHBoxLayout()
-        kpi_row.setSpacing(8)
-        self.lbl_dmin = self._add_stat_card(kpi_row, "MINIMUM DEVIATION (D)", "—", ACCENT_ORANGE)
-        self.lbl_im = self._add_stat_card(kpi_row, "MIN INCIDENCE (iₘ)", "—", ACCENT_CYAN)
-        self.lbl_n17 = self._add_stat_card(kpi_row, "REFRACTIVE INDEX (n₁₇)", "—", ACCENT_GREEN)
-        self.lbl_fit_meta = self._add_stat_card(kpi_row, "SNELL FIT QUALITY", "0 pts", ACCENT_PURPLE)
-        root.addLayout(kpi_row)
+        # 1. Unified Metrics Ribbon (flat white strip with hairline dividers)
+        ribbon = QFrame()
+        ribbon.setObjectName("MetricRibbon")
+        r_lay = QHBoxLayout(ribbon)
+        r_lay.setContentsMargins(16, 11, 16, 11)
+        r_lay.setSpacing(0)
 
-        # 2. Action Bar + Handbook Target Guide
-        ctrl_card = QFrame()
-        ctrl_card.setObjectName("Card")
-        ctrl_outer = QVBoxLayout(ctrl_card)
-        ctrl_outer.setContentsMargins(10, 8, 10, 8)
-        ctrl_outer.setSpacing(6)
+        self.lbl_dmin = self._add_metric_cell(r_lay, "Minimum deviation (D)", "—", TEXT_PRIMARY, first=True)
+        self.lbl_im = self._add_metric_cell(r_lay, "Minimum incidence (iₘ)", "—", TEXT_PRIMARY)
+        self.lbl_n17 = self._add_metric_cell(r_lay, "Refractive index (n₁₇)", "—", ACCENT_COBALT)
+        self.lbl_fit_meta = self._add_metric_cell(r_lay, "Snell fit quality", "0 readings", TEXT_PRIMARY)
+        root.addWidget(ribbon)
+
+        # 2. Compact Toolbar Strip (Capture + Auto-capture + Table 17.1 checklist + Export)
+        toolbar = QFrame()
+        toolbar.setObjectName("ToolbarStrip")
+        tb_outer = QVBoxLayout(toolbar)
+        tb_outer.setContentsMargins(12, 9, 12, 9)
+        tb_outer.setSpacing(8)
 
         bar = QHBoxLayout()
         bar.setSpacing(8)
 
-        self.btn_capture = QPushButton("Capture Peak Point (Space)")
-        self.btn_capture.setObjectName("SuccessBtn")
+        self.btn_capture = QPushButton("Capture peak (Space)")
+        self.btn_capture.setObjectName("PrimaryBtn")
         self.btn_capture.clicked.connect(self.capture_current_peak)
 
-        self.btn_reset_peak = QPushButton("Reset Peak Hold")
+        self.btn_reset_peak = QPushButton("Reset peak")
         self.btn_reset_peak.clicked.connect(self._reset_peak_hold)
 
-        self.chk_auto_capture = QCheckBox("Auto-Capture Peak ≥")
+        self.chk_auto_capture = QCheckBox("Auto-capture ≥")
         self.chk_auto_capture.setToolTip(
-            "Automatically logs the exact arm peak once A1 exceeds threshold and drops back down"
+            "Automatically logs the exact arm peak once A1 crosses threshold and drops back down"
         )
         self.spn_threshold = QSpinBox()
         self.spn_threshold.setRange(30, 750)
         self.spn_threshold.setValue(120)
         self.spn_threshold.setSingleStep(10)
-        self.spn_threshold.setFixedWidth(72)
+        self.spn_threshold.setFixedWidth(68)
 
-        self.lbl_peak_readout = QLabel("Peak Hold: waiting for beam...")
+        self.lbl_peak_readout = QLabel("Waiting for beam...")
         self.lbl_peak_readout.setStyleSheet(badge_style("muted"))
 
         bar.addWidget(self.btn_capture)
         bar.addWidget(self.btn_reset_peak)
+        bar.addSpacing(6)
         bar.addWidget(self.chk_auto_capture)
         bar.addWidget(self.spn_threshold)
         bar.addStretch()
         bar.addWidget(self.lbl_peak_readout)
-        ctrl_outer.addLayout(bar)
+        tb_outer.addLayout(bar)
 
-        # PH 3039 Table 17.1 angle checklist pills
         guide_row = QHBoxLayout()
         guide_row.setSpacing(5)
-        g_lbl = QLabel("Table 17.1 Targets:")
+        g_lbl = QLabel("Table 17.1 angles:")
         g_lbl.setObjectName("Muted")
         guide_row.addWidget(g_lbl)
         self._target_badges: dict[int, QLabel] = {}
@@ -146,74 +150,76 @@ class Experiment17Tab(QWidget):
 
         self.btn_export_csv = QPushButton("Export CSV")
         self.btn_export_csv.clicked.connect(self.export_csv)
-        self.btn_export_png = QPushButton("Save Graph PNG")
+        self.btn_export_png = QPushButton("Save graph PNG")
         self.btn_export_png.clicked.connect(self.export_graph_png)
         guide_row.addWidget(self.btn_export_csv)
         guide_row.addWidget(self.btn_export_png)
-        ctrl_outer.addLayout(guide_row)
-        root.addWidget(ctrl_card)
+        tb_outer.addLayout(guide_row)
+        root.addWidget(toolbar)
 
-        # 3. Main Vertical Splitter: Top = Dual Live Charts, Bottom = Interactive Table 17.1
+        # 3. Main Vertical Splitter: Print-ready Light Charts + Interactive Table 17.1
         v_split = QSplitter(Qt.Orientation.Vertical)
         v_split.setChildrenCollapsible(False)
+        v_split.setHandleWidth(8)
 
         charts_split = QSplitter(Qt.Orientation.Horizontal)
         charts_split.setChildrenCollapsible(False)
+        charts_split.setHandleWidth(10)
 
         # Left Chart: Deviation (d) vs Angle of Incidence (i)
-        self.chart_d, self.view_d, self.ax_d_x, self.ax_d_y = make_dark_chart(
-            "Experiment 17: Angle of Deviation (d) vs Incidence (i)",
-            "Angle of Incidence i (°)",
-            "Angle of Deviation d (°)",
+        self.chart_d, self.view_d, self.ax_d_x, self.ax_d_y = make_light_chart(
+            "Angle of deviation (d) vs incidence (i)",
+            "Angle of incidence i (°)",
+            "Angle of deviation d (°)",
         )
         self.ax_d_x.setRange(20.0, 75.0)
         self.ax_d_y.setRange(30.0, 62.0)
 
         self.ser_fit = QLineSeries()
-        self.ser_fit.setName("Snell Fit d(i)")
-        self.ser_fit.setPen(QPen(QColor(ACCENT_ORANGE), 2.4))
+        self.ser_fit.setName("Snell fit d(i)")
+        self.ser_fit.setPen(QPen(QColor(ACCENT_COBALT), 2.3))
 
         self.ser_pts = QScatterSeries()
-        self.ser_pts.setName("Measured Points")
-        self.ser_pts.setMarkerSize(10.0)
-        self.ser_pts.setColor(QColor(ACCENT_CYAN))
-        self.ser_pts.setBorderColor(QColor("#e0f2fe"))
+        self.ser_pts.setName("Measured")
+        self.ser_pts.setMarkerSize(9.5)
+        self.ser_pts.setColor(QColor("#FFFFFF"))
+        self.ser_pts.setBorderColor(QColor(ACCENT_COBALT))
 
         self.ser_dmin = QScatterSeries()
         self.ser_dmin.setName("Minimum (iₘ, D)")
-        self.ser_dmin.setMarkerSize(13.0)
-        self.ser_dmin.setColor(QColor(ACCENT_GREEN))
-        self.ser_dmin.setBorderColor(QColor("#ffffff"))
+        self.ser_dmin.setMarkerSize(11.5)
+        self.ser_dmin.setColor(QColor(ACCENT_LASER))
+        self.ser_dmin.setBorderColor(QColor("#FFFFFF"))
 
         self.ser_live_cursor = QScatterSeries()
-        self.ser_live_cursor.setName("Live Cursor")
-        self.ser_live_cursor.setMarkerSize(10.0)
-        self.ser_live_cursor.setColor(QColor("#f59e0b"))
-        self.ser_live_cursor.setBorderColor(QColor("#fef3c7"))
+        self.ser_live_cursor.setName("Live")
+        self.ser_live_cursor.setMarkerSize(9.0)
+        self.ser_live_cursor.setColor(QColor("#D97706"))
+        self.ser_live_cursor.setBorderColor(QColor("#FFFFFF"))
 
         for ser in (self.ser_fit, self.ser_pts, self.ser_dmin, self.ser_live_cursor):
             self.chart_d.addSeries(ser)
             ser.attachAxis(self.ax_d_x)
             ser.attachAxis(self.ax_d_y)
 
-        # Right Chart: Live Arm Peak-Finder (A1 vs arm_deg)
-        self.chart_pk, self.view_pk, self.ax_pk_x, self.ax_pk_y = make_dark_chart(
-            "Live Arm Slit Peak-Finder (A1 vs Arm Angle)",
-            "Detector Arm Angle φ (°)",
-            "Arm Photodiode A1 (net ADC)",
+        # Right Chart: Live Arm Peak-Finder
+        self.chart_pk, self.view_pk, self.ax_pk_x, self.ax_pk_y = make_light_chart(
+            "Arm slit peak-finder (A1 vs arm angle)",
+            "Detector arm angle φ (°)",
+            "Arm photodiode A1 (net ADC)",
         )
         self.ax_pk_x.setRange(25.0, 60.0)
         self.ax_pk_y.setRange(0.0, 650.0)
 
         self.ser_sweep = QLineSeries()
-        self.ser_sweep.setName("Live Arm Sweep")
-        self.ser_sweep.setPen(QPen(QColor(ACCENT_CYAN), 2.0))
+        self.ser_sweep.setName("Arm sweep")
+        self.ser_sweep.setPen(QPen(QColor("#334155"), 2.0))
 
         self.ser_peak_dot = QScatterSeries()
-        self.ser_peak_dot.setName("Peak Hold")
-        self.ser_peak_dot.setMarkerSize(11.0)
-        self.ser_peak_dot.setColor(QColor(ACCENT_GREEN))
-        self.ser_peak_dot.setBorderColor(QColor("#ffffff"))
+        self.ser_peak_dot.setName("Peak hold")
+        self.ser_peak_dot.setMarkerSize(10.5)
+        self.ser_peak_dot.setColor(QColor(ACCENT_LASER))
+        self.ser_peak_dot.setBorderColor(QColor("#FFFFFF"))
 
         for ser in (self.ser_sweep, self.ser_peak_dot):
             self.chart_pk.addSeries(ser)
@@ -222,25 +228,24 @@ class Experiment17Tab(QWidget):
 
         charts_split.addWidget(self.view_d)
         charts_split.addWidget(self.view_pk)
-        charts_split.setSizes([640, 380])
+        charts_split.setSizes([650, 370])
         v_split.addWidget(charts_split)
 
-        # Bottom Table Card
-        tbl_card = QFrame()
-        tbl_card.setObjectName("Card")
-        t_lay = QVBoxLayout(tbl_card)
-        t_lay.setContentsMargins(9, 8, 9, 8)
+        # Bottom Table Section (flat, no redundant outer border box)
+        tbl_wrap = QWidget()
+        t_lay = QVBoxLayout(tbl_wrap)
+        t_lay.setContentsMargins(0, 4, 0, 0)
         t_lay.setSpacing(6)
 
         t_hdr = QHBoxLayout()
-        t_title = QLabel("TABLE 17.1 — CAPTURED READINGS")
-        t_title.setObjectName("SectionTitle")
-        self.lbl_fit_status = QLabel("Sweep detector arm to find laser peak, then click Capture.")
+        t_title = QLabel("Table 17.1 — Captured readings")
+        t_title.setObjectName("SectionHeading")
+        self.lbl_fit_status = QLabel("Sweep the detector arm across the laser beam, then press Space to capture.")
         self.lbl_fit_status.setObjectName("Muted")
-        self.btn_del_row = QPushButton("Delete Selected")
+        self.btn_del_row = QPushButton("Delete row")
         self.btn_del_row.clicked.connect(self.delete_selected_rows)
-        self.btn_clear_tbl = QPushButton("Clear Table")
-        self.btn_clear_tbl.setObjectName("DangerBtn")
+        self.btn_clear_tbl = QPushButton("Clear")
+        self.btn_clear_tbl.setObjectName("GhostDangerBtn")
         self.btn_clear_tbl.clicked.connect(self.clear_table)
 
         t_hdr.addWidget(t_title)
@@ -255,11 +260,11 @@ class Experiment17Tab(QWidget):
             [
                 "#",
                 "Incidence i (°)",
-                "Arm Raw φ (°)",
+                "Arm raw φ (°)",
                 "Deviation d (°)",
                 "Parallax Δ (°)",
                 "Peak A1 (ADC)",
-                "Timestamp",
+                "Time",
             ]
         )
         self.table.setAlternatingRowColors(True)
@@ -270,27 +275,38 @@ class Experiment17Tab(QWidget):
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
         t_lay.addWidget(self.table)
 
-        v_split.addWidget(tbl_card)
-        v_split.setSizes([410, 220])
+        v_split.addWidget(tbl_wrap)
+        v_split.setSizes([415, 225])
         root.addWidget(v_split, 1)
 
     @staticmethod
-    def _add_stat_card(parent_layout: QHBoxLayout, title: str, initial: str, color: str) -> QLabel:
-        card = QFrame()
-        card.setObjectName("StatCard")
-        lay = QVBoxLayout(card)
-        lay.setContentsMargins(10, 7, 10, 7)
+    def _add_metric_cell(
+        parent_layout: QHBoxLayout,
+        label: str,
+        initial: str,
+        value_color: str,
+        first: bool = False,
+    ) -> QLabel:
+        if not first:
+            div = QFrame()
+            div.setObjectName("MetricDivider")
+            parent_layout.addWidget(div)
+
+        cell = QWidget()
+        cell.setStyleSheet("background: transparent;")
+        lay = QVBoxLayout(cell)
+        lay.setContentsMargins(0 if first else 16, 0, 14, 0)
         lay.setSpacing(2)
-        lbl_t = QLabel(title)
+
+        lbl_t = QLabel(label)
         lbl_t.setObjectName("Muted")
         lbl_v = QLabel(initial)
-        lbl_v.setObjectName("StatValue")
         lbl_v.setStyleSheet(
-            f"color: {color}; font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 700; background: transparent;"
+            f"color: {value_color}; font-family: {FONT_MONO}; font-size: 16px; font-weight: 600; background: transparent;"
         )
         lay.addWidget(lbl_t)
         lay.addWidget(lbl_v)
-        parent_layout.addWidget(card, 1)
+        parent_layout.addWidget(cell, 1)
         return lbl_v
 
     def set_parallax_enabled(self, enabled: bool) -> None:
@@ -308,7 +324,7 @@ class Experiment17Tab(QWidget):
         self._armed_for_auto = False
         self.ser_sweep.clear()
         self.ser_peak_dot.clear()
-        self.lbl_peak_readout.setText("Peak Hold: swept reset — move arm across beam")
+        self.lbl_peak_readout.setText("Peak reset — sweep arm across beam")
         self.lbl_peak_readout.setStyleSheet(badge_style("muted"))
 
     def on_sample(self, sample: SensorSample) -> None:
@@ -317,7 +333,6 @@ class Experiment17Tab(QWidget):
         arm_val = sample.arm_deg
         a1 = sample.net1
 
-        # Auto-reset arm sweep buffer if prism rotated to a new incidence angle (> 1.4 deg)
         if self._sweep_anchor_i is None or abs(i_val - self._sweep_anchor_i) > 1.4:
             self._sweep_anchor_i = i_val
             self._sweep_trace.clear()
@@ -326,7 +341,6 @@ class Experiment17Tab(QWidget):
 
         self._sweep_trace.append((arm_val, a1))
 
-        # Update peak-hold tracker
         if self._peak_sample is None or a1 > self._peak_sample.net1:
             self._peak_sample = sample
 
@@ -335,26 +349,21 @@ class Experiment17Tab(QWidget):
             self._armed_for_auto = True
             d_pk = self._compute_d(self._peak_sample.prism_deg, self._peak_sample.arm_deg)
             self.lbl_peak_readout.setText(
-                f"Peak Hold: A1={self._peak_sample.net1} @ i={self._peak_sample.prism_deg:.2f}°, d={d_pk:.2f}°"
+                f"Peak A1={self._peak_sample.net1}  @  i={self._peak_sample.prism_deg:.2f}°, d={d_pk:.2f}°"
             )
             self.lbl_peak_readout.setStyleSheet(badge_style("ok"))
-            # Auto-capture trigger once beam drops below 55% of peak after crossing slit
             if self.chk_auto_capture.isChecked() and self._armed_for_auto and a1 < 0.55 * self._peak_sample.net1:
                 self._commit_sample(self._peak_sample, auto=True)
                 self._armed_for_auto = False
                 self._peak_sample = None
         else:
-            self.lbl_peak_readout.setText(
-                f"Live: i={i_val:.2f}° | φ={arm_val:.2f}° | A1={a1}"
-            )
+            self.lbl_peak_readout.setText(f"Live i={i_val:.2f}°  φ={arm_val:.2f}°  A1={a1}")
             self.lbl_peak_readout.setStyleSheet(badge_style("info" if a1 > 40 else "muted"))
 
-        # Update live cursor on d-vs-i chart
         d_live = self._compute_d(i_val, arm_val)
         self.ser_live_cursor.replace([QPointF(i_val, d_live)])
-        self.ser_live_cursor.setColor(QColor(ACCENT_GREEN if a1 >= thresh else "#f59e0b"))
+        self.ser_live_cursor.setColor(QColor(ACCENT_EMERALD if a1 >= thresh else "#D97706"))
 
-        # Update live arm peak-finder chart
         pts = [QPointF(ang, float(val)) for ang, val in self._sweep_trace]
         self.ser_sweep.replace(pts)
         if pts:
@@ -369,17 +378,15 @@ class Experiment17Tab(QWidget):
             self.ser_peak_dot.replace([QPointF(self._peak_sample.arm_deg, float(self._peak_sample.net1))])
 
     def capture_current_peak(self) -> None:
-        """Capture the best arm peak-hold reading (or current reading if no peak yet)."""
         target = self._peak_sample if self._peak_sample is not None else self._last_sample
         if target is None:
             QMessageBox.information(
-                self, "No Telemetry Yet", "Connect the Arduino USB or enable Demo Sim first."
+                self, "No telemetry yet", "Connect the Arduino USB or enable Demo Sim in the left sidebar first."
             )
             return
         self._commit_sample(target, auto=False)
 
     def _commit_sample(self, sample: SensorSample, auto: bool) -> None:
-        # Avoid duplicate auto-captures within 0.6 deg of an existing reading
         if auto:
             for row in self._rows:
                 if abs(row.i_deg - sample.prism_deg) < 0.6:
@@ -399,7 +406,6 @@ class Experiment17Tab(QWidget):
         self._recompute_all_rows_and_fit()
 
     def _recompute_all_rows_and_fit(self) -> None:
-        # Two-pass parallax refinement using fitted n so parallax correction self-converges!
         for _ in range(2):
             for r in self._rows:
                 r.d_corr_deg = round(self._compute_d(r.i_deg, r.arm_raw_deg), 2)
@@ -430,7 +436,6 @@ class Experiment17Tab(QWidget):
                 item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 self.table.setItem(idx, col, item)
 
-        # Update handbook Table 17.1 target pill badges
         for target_ang, pill in self._target_badges.items():
             hit = any(abs(r.i_deg - target_ang) <= 1.8 for r in self._rows)
             pill.setStyleSheet(badge_style("ok" if hit else "muted"))
@@ -447,7 +452,7 @@ class Experiment17Tab(QWidget):
             self.lbl_dmin.setText(f"{self._fit.d_min_deg:.2f}° ± {self._fit.d_min_err:.2f}°")
             self.lbl_im.setText(f"{self._fit.i_m_deg:.2f}°")
             self.lbl_n17.setText(f"{self._fit.n_fit:.4f} ± {self._fit.n_err:.4f}")
-            self.lbl_fit_meta.setText(f"R²={self._fit.r_squared:.4f} ({len(self._rows)} pts)")
+            self.lbl_fit_meta.setText(f"R² = {self._fit.r_squared:.4f}  ({len(self._rows)} pts)")
             self.lbl_fit_status.setText(self._fit.message)
 
             all_x = [p.x() for p in pts] + [p.x() for p in curve_pts]
@@ -460,9 +465,9 @@ class Experiment17Tab(QWidget):
             self.lbl_dmin.setText("—")
             self.lbl_im.setText("—")
             self.lbl_n17.setText("—")
-            self.lbl_fit_meta.setText(f"{len(self._rows)} pts")
+            self.lbl_fit_meta.setText(f"{len(self._rows)} readings")
             self.lbl_fit_status.setText(
-                self._fit.message or "Capture ≥ 2 readings at different angles i to fit Snell's Law."
+                self._fit.message or "Capture at least 2 readings at different angles i to fit Snell's Law."
             )
 
     def delete_selected_rows(self) -> None:
@@ -480,7 +485,7 @@ class Experiment17Tab(QWidget):
 
     def export_csv(self) -> None:
         if not self._rows:
-            QMessageBox.information(self, "Nothing to Export", "Capture at least one Exp 17 reading first.")
+            QMessageBox.information(self, "Nothing to export", "Capture at least one Experiment 17 reading first.")
             return
         default_name = f"exp17_min_deviation_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
         path, _ = QFileDialog.getSaveFileName(self, "Export Experiment 17 CSV", default_name, "CSV Files (*.csv)")
@@ -502,7 +507,7 @@ class Experiment17Tab(QWidget):
             w.writerow(["index", "i_deg", "arm_raw_deg", "d_corrected_deg", "parallax_delta_deg", "peak_a1_adc", "timestamp"])
             for idx, r in enumerate(self._rows, start=1):
                 w.writerow([idx, f"{r.i_deg:.2f}", f"{r.arm_raw_deg:.2f}", f"{r.d_corr_deg:.2f}", f"{r.d_corr_deg - r.arm_raw_deg:+.2f}", r.peak_a1, r.timestamp])
-        self.lbl_fit_status.setText(f"Exported CSV → {path}")
+        self.lbl_fit_status.setText(f"Saved CSV → {path}")
 
     def export_graph_png(self) -> None:
         default_name = f"exp17_graph_{datetime.now().strftime('%Y%m%d_%H%M%S')}.png"
@@ -511,4 +516,4 @@ class Experiment17Tab(QWidget):
             return
         pixmap = self.view_d.grab()
         pixmap.save(path, "PNG")
-        self.lbl_fit_status.setText(f"Saved Graph PNG → {path}")
+        self.lbl_fit_status.setText(f"Saved print-ready PNG → {path}")

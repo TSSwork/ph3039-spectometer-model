@@ -1,4 +1,7 @@
-"""Left Component Status & Live Raw Telemetry Sidebar (matches wireframe)."""
+"""Clean light-mode left Component Status & Live Telemetry Sidebar.
+
+Uses flat stone-neutral sections separated by 1px hairlines (zero nested cards).
+"""
 
 from __future__ import annotations
 
@@ -27,7 +30,7 @@ from .theme import badge_style
 
 
 class ComponentStatusSidebar(QFrame):
-    """Live component diagnostics, rig controls, and raw serial console."""
+    """Live component diagnostics, rig controls, and collapsible raw serial stream."""
 
     connect_requested = Signal(str)
     disconnect_requested = Signal()
@@ -38,181 +41,161 @@ class ComponentStatusSidebar(QFrame):
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self.setObjectName("SidebarPanel")
-        self.setMinimumWidth(315)
-        self.setMaximumWidth(370)
+        self.setMinimumWidth(308)
+        self.setMaximumWidth(352)
 
         self._connected = False
         self._demo_active = False
         self._raw_paused = False
-        self._pkt_count = 0
         self._rate_window_start = time.monotonic()
         self._rate_window_pkts = 0
 
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(10, 10, 10, 10)
-        outer.setSpacing(8)
+        outer.setContentsMargins(16, 14, 16, 14)
+        outer.setSpacing(10)
 
         # Header
         hdr = QHBoxLayout()
-        title = QLabel("COMPONENT STATUS")
-        title.setObjectName("SectionTitle")
-        self.lbl_conn_badge = QLabel("OFFLINE")
+        title = QLabel("Hardware Status")
+        title.setObjectName("SidebarHeading")
+        self.lbl_conn_badge = QLabel("Offline")
         self.lbl_conn_badge.setStyleSheet(badge_style("muted"))
         hdr.addWidget(title)
         hdr.addStretch()
         hdr.addWidget(self.lbl_conn_badge)
         outer.addLayout(hdr)
+        outer.addWidget(self._divider())
 
-        # Scroll area so smaller laptops never clip cards
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         inner = QWidget()
         inner.setObjectName("SidebarScrollContent")
         lay = QVBoxLayout(inner)
-        lay.setContentsMargins(0, 0, 2, 0)
-        lay.setSpacing(8)
+        lay.setContentsMargins(0, 2, 4, 4)
+        lay.setSpacing(12)
 
-        # 1. USB Connection Card
-        conn_card = self._make_card()
-        c_lay = QVBoxLayout(conn_card)
-        c_lay.setContentsMargins(9, 9, 9, 9)
-        c_lay.setSpacing(6)
-
+        # 1. Connection
+        lay.addWidget(self._section_label("Connection"))
         port_row = QHBoxLayout()
+        port_row.setSpacing(6)
         self.cmb_port = QComboBox()
         self.btn_refresh = QPushButton("↻")
-        self.btn_refresh.setFixedWidth(32)
+        self.btn_refresh.setFixedWidth(30)
         self.btn_refresh.setToolTip("Refresh USB serial ports")
         self.btn_refresh.clicked.connect(self.refresh_ports)
         port_row.addWidget(self.cmb_port, 1)
         port_row.addWidget(self.btn_refresh)
-        c_lay.addLayout(port_row)
+        lay.addLayout(port_row)
 
         btn_row = QHBoxLayout()
+        btn_row.setSpacing(6)
         self.btn_connect = QPushButton("Connect USB")
         self.btn_connect.setObjectName("PrimaryBtn")
         self.btn_connect.clicked.connect(self._on_connect_click)
 
         self.btn_demo = QPushButton("Demo Sim")
         self.btn_demo.setCheckable(True)
-        self.btn_demo.setToolTip("Run virtual BK7 (n=1.515) spectrometer without hardware")
+        self.btn_demo.setToolTip("Simulate a live BK7 glass prism (n = 1.515) without hardware")
         self.btn_demo.clicked.connect(self._on_demo_click)
 
         btn_row.addWidget(self.btn_connect, 1)
         btn_row.addWidget(self.btn_demo)
-        c_lay.addLayout(btn_row)
+        lay.addLayout(btn_row)
 
-        self.lbl_conn_detail = QLabel("Select /dev/ttyACM0 or click Demo Sim")
-        self.lbl_conn_detail.setObjectName("Muted")
+        self.lbl_conn_detail = self._muted_lbl("Select /dev/ttyACM0 or enable Demo Sim")
         self.lbl_conn_detail.setWordWrap(True)
-        c_lay.addWidget(self.lbl_conn_detail)
-        lay.addWidget(conn_card)
+        lay.addWidget(self.lbl_conn_detail)
 
-        # 2. Encoders Card (AS5600 Prism & Arm)
-        enc_card = self._make_card()
-        e_lay = QGridLayout(enc_card)
-        e_lay.setContentsMargins(9, 9, 9, 9)
-        e_lay.setHorizontalSpacing(8)
-        e_lay.setVerticalSpacing(5)
+        lay.addWidget(self._divider())
 
-        e_hdr = QLabel("MAGNETIC ENCODERS (DUAL I2C)")
-        e_hdr.setObjectName("SectionTitle")
-        e_lay.addWidget(e_hdr, 0, 0, 1, 3)
+        # 2. Magnetic Encoders
+        lay.addWidget(self._section_label("Magnetic encoders (I2C)"))
+        enc_grid = QGridLayout()
+        enc_grid.setContentsMargins(0, 0, 0, 0)
+        enc_grid.setHorizontalSpacing(8)
+        enc_grid.setVerticalSpacing(7)
 
-        # Prism row
-        e_lay.addWidget(self._muted_lbl("Prism Table (A0/A3)"), 1, 0)
+        enc_grid.addWidget(self._muted_lbl("Prism table  A0/A3"), 0, 0)
         self.lbl_prism_val = QLabel("0.00°")
-        self.lbl_prism_val.setObjectName("BigValue")
+        self.lbl_prism_val.setObjectName("MonoValue")
         self.lbl_prism_val.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        self.lbl_prism_badge = QLabel("WAIT")
+        self.lbl_prism_badge = QLabel("Wait")
         self.lbl_prism_badge.setStyleSheet(badge_style("muted"))
         self.lbl_prism_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.lbl_prism_badge.setFixedWidth(56)
-        e_lay.addWidget(self.lbl_prism_val, 1, 1)
-        e_lay.addWidget(self.lbl_prism_badge, 1, 2)
+        enc_grid.addWidget(self.lbl_prism_val, 0, 1)
+        enc_grid.addWidget(self.lbl_prism_badge, 0, 2)
 
-        # Arm row
-        e_lay.addWidget(self._muted_lbl("Detector Arm (A4/A5)"), 2, 0)
+        enc_grid.addWidget(self._muted_lbl("Detector arm  A4/A5"), 1, 0)
         self.lbl_arm_val = QLabel("0.00°")
-        self.lbl_arm_val.setObjectName("BigValue")
+        self.lbl_arm_val.setObjectName("MonoValue")
         self.lbl_arm_val.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        self.lbl_arm_badge = QLabel("WAIT")
+        self.lbl_arm_badge = QLabel("Wait")
         self.lbl_arm_badge.setStyleSheet(badge_style("muted"))
         self.lbl_arm_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.lbl_arm_badge.setFixedWidth(56)
-        e_lay.addWidget(self.lbl_arm_val, 2, 1)
-        e_lay.addWidget(self.lbl_arm_badge, 2, 2)
+        enc_grid.addWidget(self.lbl_arm_val, 1, 1)
+        enc_grid.addWidget(self.lbl_arm_badge, 1, 2)
+        lay.addLayout(enc_grid)
 
-        lay.addWidget(enc_card)
+        lay.addWidget(self._divider())
 
-        # 3. Photodiodes Card (BPW34 A1 & A2)
-        ph_card = self._make_card()
-        p_lay = QVBoxLayout(ph_card)
-        p_lay.setContentsMargins(9, 9, 9, 9)
-        p_lay.setSpacing(6)
-
-        p_hdr = QLabel("PHOTODIODES (LM358 + 2× BPW34)")
-        p_hdr.setObjectName("SectionTitle")
-        p_lay.addWidget(p_hdr)
+        # 3. Photodiodes
+        lay.addWidget(self._section_label("Photodiodes (LM358 + BPW34)"))
 
         # Arm A1
         a1_row = QHBoxLayout()
-        a1_row.addWidget(self._muted_lbl("Arm Slit A1 (Exp 17)"))
+        a1_row.addWidget(self._muted_lbl("Arm slit A1"))
         a1_row.addStretch()
         self.lbl_a1_val = QLabel("0")
-        self.lbl_a1_val.setStyleSheet("font-family: monospace; font-weight: 700; font-size: 14px;")
-        self.lbl_a1_badge = QLabel("IDLE")
+        self.lbl_a1_val.setObjectName("MonoValue")
+        self.lbl_a1_badge = QLabel("Idle")
         self.lbl_a1_badge.setStyleSheet(badge_style("muted"))
         a1_row.addWidget(self.lbl_a1_val)
         a1_row.addWidget(self.lbl_a1_badge)
-        p_lay.addLayout(a1_row)
+        lay.addLayout(a1_row)
 
         self.bar_a1 = QProgressBar()
         self.bar_a1.setRange(0, 800)
         self.bar_a1.setTextVisible(False)
-        p_lay.addWidget(self.bar_a1)
+        lay.addWidget(self.bar_a1)
         self.lbl_a1_raw = self._muted_lbl("L=0  D=0  (0.00 V)")
-        p_lay.addWidget(self.lbl_a1_raw)
+        lay.addWidget(self.lbl_a1_raw)
 
         # Sensor R A2
         a2_row = QHBoxLayout()
-        a2_row.addWidget(self._muted_lbl("Sensor R A2 (Exp 18)"))
+        a2_row.addWidget(self._muted_lbl("Sensor R diffuser A2"))
         a2_row.addStretch()
         self.lbl_a2_val = QLabel("0")
-        self.lbl_a2_val.setStyleSheet("font-family: monospace; font-weight: 700; font-size: 14px;")
-        self.lbl_a2_badge = QLabel("IDLE")
+        self.lbl_a2_val.setObjectName("MonoValue")
+        self.lbl_a2_badge = QLabel("Idle")
         self.lbl_a2_badge.setStyleSheet(badge_style("muted"))
         a2_row.addWidget(self.lbl_a2_val)
         a2_row.addWidget(self.lbl_a2_badge)
-        p_lay.addLayout(a2_row)
+        lay.addLayout(a2_row)
 
         self.bar_a2 = QProgressBar()
         self.bar_a2.setRange(0, 800)
         self.bar_a2.setTextVisible(False)
         self.bar_a2.setStyleSheet(
-            "QProgressBar::chunk { background-color: #f59e0b; border-radius: 3px; }"
+            "QProgressBar::chunk { background-color: #DC2626; border-radius: 3px; }"
         )
-        p_lay.addWidget(self.bar_a2)
+        lay.addWidget(self.bar_a2)
         self.lbl_a2_raw = self._muted_lbl("L=0  D=0  (0.00 V)")
-        p_lay.addWidget(self.lbl_a2_raw)
-        lay.addWidget(ph_card)
+        lay.addWidget(self.lbl_a2_raw)
 
-        # 4. Laser (D6), Buzzer (D7) & Calibration Card
-        ctrl_card = self._make_card()
-        k_lay = QVBoxLayout(ctrl_card)
-        k_lay.setContentsMargins(9, 9, 9, 9)
-        k_lay.setSpacing(6)
+        lay.addWidget(self._divider())
 
-        k_hdr = QLabel("LASER (D6), BUZZER (D7) & ZERO")
-        k_hdr.setObjectName("SectionTitle")
-        k_lay.addWidget(k_hdr)
+        # 4. Laser, Buzzer & Calibration
+        lay.addWidget(self._section_label("Laser (D6) & calibration"))
 
         laser_row = QHBoxLayout()
+        laser_row.setSpacing(5)
         self.laser_group = QButtonGroup(self)
-        self.btn_l_auto = QPushButton("Auto Sub (a)")
-        self.btn_l_on = QPushButton("Steady ON (1)")
-        self.btn_l_off = QPushButton("OFF (0)")
+        self.btn_l_auto = QPushButton("Auto sub")
+        self.btn_l_on = QPushButton("Steady ON")
+        self.btn_l_off = QPushButton("Off")
         for btn, cmd in ((self.btn_l_auto, "a"), (self.btn_l_on, "1"), (self.btn_l_off, "0")):
             btn.setObjectName("ModeToggle")
             btn.setCheckable(True)
@@ -220,61 +203,59 @@ class ComponentStatusSidebar(QFrame):
             btn.clicked.connect(lambda _chk, ch=cmd: self.command_requested.emit(ch))
             laser_row.addWidget(btn)
         self.btn_l_auto.setChecked(True)
-        k_lay.addLayout(laser_row)
+        lay.addLayout(laser_row)
 
-        self.btn_zero = QPushButton("Zero Prism && Arm (z)")
+        self.btn_zero = QPushButton("Zero prism && arm (z)")
         self.btn_zero.setObjectName("PrimaryBtn")
         self.btn_zero.clicked.connect(lambda: self.command_requested.emit("z"))
-        k_lay.addWidget(self.btn_zero)
+        lay.addWidget(self.btn_zero)
 
         sub_row = QHBoxLayout()
-        self.btn_flip_p = QPushButton("Flip i (r)")
-        self.btn_flip_a = QPushButton("Flip Arm (f)")
-        self.btn_beep = QPushButton("Beep (b)")
+        sub_row.setSpacing(5)
+        self.btn_flip_p = QPushButton("Flip i")
+        self.btn_flip_a = QPushButton("Flip arm")
+        self.btn_beep = QPushButton("Beep")
+        self.btn_flip_p.setToolTip("Invert prism angle sign (r)")
+        self.btn_flip_a.setToolTip("Invert detector arm angle sign (f)")
+        self.btn_beep.setToolTip("Test D7 buzzer (b)")
         self.btn_flip_p.clicked.connect(lambda: self.command_requested.emit("r"))
         self.btn_flip_a.clicked.connect(lambda: self.command_requested.emit("f"))
         self.btn_beep.clicked.connect(lambda: self.command_requested.emit("b"))
         sub_row.addWidget(self.btn_flip_p)
         sub_row.addWidget(self.btn_flip_a)
         sub_row.addWidget(self.btn_beep)
-        k_lay.addLayout(sub_row)
+        lay.addLayout(sub_row)
 
-        self.chk_parallax = QCheckBox("Parallax Correction (R=96 mm, s=40 mm)")
+        self.chk_parallax = QCheckBox("Parallax correction (R = 96 mm)")
         self.chk_parallax.setChecked(True)
         self.chk_parallax.toggled.connect(self.parallax_toggled.emit)
-        k_lay.addWidget(self.chk_parallax)
-        lay.addWidget(ctrl_card)
+        lay.addWidget(self.chk_parallax)
 
-        # 5. Live Raw Data Stream
-        raw_card = self._make_card()
-        r_lay = QVBoxLayout(raw_card)
-        r_lay.setContentsMargins(9, 8, 9, 8)
-        r_lay.setSpacing(5)
+        lay.addWidget(self._divider())
 
+        # 5. Raw Serial Stream
         r_hdr_row = QHBoxLayout()
-        r_hdr = QLabel("LIVE RAW STREAM")
-        r_hdr.setObjectName("SectionTitle")
+        r_hdr_row.addWidget(self._section_label("Raw serial stream"))
+        r_hdr_row.addStretch()
         self.btn_raw_pause = QPushButton("Pause")
         self.btn_raw_pause.setCheckable(True)
         self.btn_raw_pause.setObjectName("ModeToggle")
         self.btn_raw_pause.toggled.connect(self._on_raw_pause)
         self.btn_raw_clear = QPushButton("Clear")
         self.btn_raw_clear.setObjectName("ModeToggle")
-        r_hdr_row.addWidget(r_hdr)
-        r_hdr_row.addStretch()
         r_hdr_row.addWidget(self.btn_raw_pause)
         r_hdr_row.addWidget(self.btn_raw_clear)
-        r_lay.addLayout(r_hdr_row)
+        lay.addLayout(r_hdr_row)
 
         self.txt_raw = QPlainTextEdit()
         self.txt_raw.setObjectName("RawConsole")
         self.txt_raw.setReadOnly(True)
         self.txt_raw.setMaximumBlockCount(100)
-        self.txt_raw.setMinimumHeight(110)
-        self.txt_raw.setMaximumHeight(165)
+        self.txt_raw.setMinimumHeight(96)
+        self.txt_raw.setMaximumHeight(140)
+        self.txt_raw.setPlaceholderText("Incoming DATA,... telemetry will appear here")
         self.btn_raw_clear.clicked.connect(self.txt_raw.clear)
-        r_lay.addWidget(self.txt_raw)
-        lay.addWidget(raw_card)
+        lay.addWidget(self.txt_raw)
 
         lay.addStretch()
         scroll.setWidget(inner)
@@ -283,10 +264,16 @@ class ComponentStatusSidebar(QFrame):
         self.refresh_ports()
 
     @staticmethod
-    def _make_card() -> QFrame:
-        f = QFrame()
-        f.setObjectName("Card")
-        return f
+    def _divider() -> QFrame:
+        line = QFrame()
+        line.setObjectName("SectionDivider")
+        return line
+
+    @staticmethod
+    def _section_label(text: str) -> QLabel:
+        lbl = QLabel(text)
+        lbl.setObjectName("SectionHeading")
+        return lbl
 
     @staticmethod
     def _muted_lbl(text: str) -> QLabel:
@@ -298,11 +285,10 @@ class ComponentStatusSidebar(QFrame):
         current = self.cmb_port.currentData()
         self.cmb_port.clear()
         ports = list_serial_ports()
-        # Show real USB/ACM ports cleanly; only include dummy ttyS* if nothing else exists
         usb_ports = [p for p in ports if "ttyS" not in p[0]]
         shown = usb_ports if usb_ports else ports
         if not shown:
-            self.cmb_port.addItem("No serial ports found", "")
+            self.cmb_port.addItem("No USB serial ports", "")
         else:
             for dev, label in shown:
                 self.cmb_port.addItem(label, dev)
@@ -337,15 +323,15 @@ class ComponentStatusSidebar(QFrame):
         self.lbl_conn_detail.setText(message)
         if connected:
             self.btn_connect.setText("Disconnect" if not is_demo else "Connect USB")
-            self.lbl_conn_badge.setText("SIM LIVE" if is_demo else "USB LIVE")
+            self.lbl_conn_badge.setText("Sim live" if is_demo else "USB live")
             self.lbl_conn_badge.setStyleSheet(badge_style("info" if is_demo else "ok"))
         else:
             self.btn_connect.setText("Connect USB")
-            self.lbl_conn_badge.setText("OFFLINE")
+            self.lbl_conn_badge.setText("Offline")
             self.lbl_conn_badge.setStyleSheet(badge_style("muted"))
-            self.lbl_prism_badge.setText("WAIT")
+            self.lbl_prism_badge.setText("Wait")
             self.lbl_prism_badge.setStyleSheet(badge_style("muted"))
-            self.lbl_arm_badge.setText("WAIT")
+            self.lbl_arm_badge.setText("Wait")
             self.lbl_arm_badge.setStyleSheet(badge_style("muted"))
 
     def append_raw_line(self, line: str) -> None:
@@ -353,59 +339,56 @@ class ComponentStatusSidebar(QFrame):
             self.txt_raw.appendPlainText(line)
 
     def update_sample(self, sample: SensorSample) -> None:
-        # Packet rate counter
-        self._pkt_count += 1
         self._rate_window_pkts += 1
         now = time.monotonic()
         dt = now - self._rate_window_start
         if dt >= 1.0:
             hz = self._rate_window_pkts / dt
-            tag = "SIM" if sample.source == "sim" else "USB"
-            self.lbl_conn_badge.setText(f"{tag} {hz:.1f} Hz")
+            tag = "Sim" if sample.source == "sim" else "USB"
+            self.lbl_conn_badge.setText(f"{tag} {hz:.0f} Hz")
             self._rate_window_start = now
             self._rate_window_pkts = 0
 
-        # Encoders
         self.lbl_prism_val.setText(f"{sample.prism_deg:+.2f}°")
         self.lbl_arm_val.setText(f"{sample.arm_deg:+.2f}°")
         self._apply_mag_badge(self.lbl_prism_badge, sample.mag1)
         self._apply_mag_badge(self.lbl_arm_badge, sample.mag2)
 
-        # Photodiode A1 (Arm)
+        # Photodiode A1
         self.lbl_a1_val.setText(f"{sample.net1:+d}")
         self.bar_a1.setValue(max(0, min(800, sample.net1)))
         v1 = sample.lit1 * 5.0 / 1023.0
         self.lbl_a1_raw.setText(f"L={sample.lit1}  D={sample.dark1}  ({v1:.2f} V)")
         if sample.lit1 >= 735:
-            self.lbl_a1_badge.setText("SAT!")
+            self.lbl_a1_badge.setText("Saturated")
             self.lbl_a1_badge.setStyleSheet(badge_style("warn"))
         elif sample.net1 < -20:
-            self.lbl_a1_badge.setText("CHK PIN1-3")
+            self.lbl_a1_badge.setText("Check pin 1–3")
             self.lbl_a1_badge.setStyleSheet(badge_style("err"))
         elif sample.net1 >= 120:
-            self.lbl_a1_badge.setText("BEAM HIT")
+            self.lbl_a1_badge.setText("Beam hit")
             self.lbl_a1_badge.setStyleSheet(badge_style("ok"))
         else:
             self.lbl_a1_badge.setText("OK")
-            self.lbl_a1_badge.setStyleSheet(badge_style("info"))
+            self.lbl_a1_badge.setStyleSheet(badge_style("muted"))
 
-        # Photodiode A2 (Sensor R)
+        # Photodiode A2
         self.lbl_a2_val.setText(f"{sample.net2:+d}")
         self.bar_a2.setValue(max(0, min(800, sample.net2)))
         v2 = sample.lit2 * 5.0 / 1023.0
         self.lbl_a2_raw.setText(f"L={sample.lit2}  D={sample.dark2}  ({v2:.2f} V)")
         if sample.net2 < -20:
-            self.lbl_a2_badge.setText("CHK PIN5-7")
+            self.lbl_a2_badge.setText("Check pin 5–7")
             self.lbl_a2_badge.setStyleSheet(badge_style("err"))
         elif sample.lit2 >= 735:
-            self.lbl_a2_badge.setText("SAT!")
+            self.lbl_a2_badge.setText("Saturated")
             self.lbl_a2_badge.setStyleSheet(badge_style("warn"))
         elif sample.net2 >= 180:
-            self.lbl_a2_badge.setText("TIR HIGH")
+            self.lbl_a2_badge.setText("TIR high")
             self.lbl_a2_badge.setStyleSheet(badge_style("ok"))
         else:
             self.lbl_a2_badge.setText("OK")
-            self.lbl_a2_badge.setStyleSheet(badge_style("info"))
+            self.lbl_a2_badge.setStyleSheet(badge_style("muted"))
 
     @staticmethod
     def _apply_mag_badge(label: QLabel, code: int) -> None:

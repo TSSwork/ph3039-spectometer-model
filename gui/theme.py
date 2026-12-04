@@ -1,75 +1,119 @@
-"""Unified dark laboratory theme & QtCharts helpers for PH 3039 Spectrometer Studio."""
+"""Clean daylight-first laboratory theme & QtCharts factory for PH 3039 Studio.
+
+Design system:
+  - Two-surface light architecture: quiet stone sidebar (#F6F7F8) + pure white canvas (#FFFFFF)
+  - Hairline borders (#E5E7EB) instead of nested boxes or heavy drop shadows
+  - Typography: Adwaita Sans (UI) + Geist Mono (tabular data, angles, ADC counts)
+  - Restrained palette: deep ink (#18181B) primary actions, optical cobalt (#1D4ED8)
+    and 650 nm laser crimson (#DC2626) reserved for scientific plots & critical thresholds.
+"""
 
 from __future__ import annotations
 
 from PySide6.QtCharts import QChart, QChartView, QValueAxis
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QMargins, Qt
 from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPen
 
-BG_WINDOW = "#0f1318"
-BG_PANEL = "#151b23"
-BG_CARD = "#1b232e"
-BG_INPUT = "#10151c"
-BORDER_SUBTLE = "#2a3545"
-BORDER_ACCENT = "#e07a3f"
+# Neutral light surfaces
+BG_CANVAS = "#FFFFFF"
+BG_SIDEBAR = "#F6F7F8"
+BG_SUBTLE = "#F1F3F5"
+BG_INPUT = "#FFFFFF"
+BORDER_HAIRLINE = "#E5E7EB"
+BORDER_STRONG = "#D1D5DB"
 
-TEXT_PRIMARY = "#edf2f7"
-TEXT_MUTED = "#8b9ab0"
+# Ink hierarchy (never absolute #000000)
+TEXT_PRIMARY = "#17191C"
+TEXT_SECONDARY = "#4B5563"
+TEXT_MUTED = "#6B7280"
 
-ACCENT_ORANGE = "#e07a3f"
-ACCENT_CYAN = "#38bdf8"
-ACCENT_GREEN = "#22c55e"
-ACCENT_AMBER = "#f59e0b"
-ACCENT_RED = "#ef4444"
-ACCENT_PURPLE = "#a78bfa"
+# Restrained semantic & optical-plot accents
+ACCENT_INK = "#18181B"
+ACCENT_COBALT = "#1D4ED8"
+ACCENT_LASER = "#DC2626"
+ACCENT_EMERALD = "#059669"
+ACCENT_AMBER = "#B45309"
+ACCENT_VIOLET = "#6D28D9"
+
+FONT_UI = '"Adwaita Sans", "Cantarell", "DejaVu Sans", sans-serif'
+FONT_MONO = '"Geist Mono", "JetBrains Mono", "Adwaita Mono", monospace'
 
 APP_STYLESHEET = f"""
 QMainWindow, QWidget {{
-    background-color: {BG_WINDOW};
+    background-color: {BG_CANVAS};
     color: {TEXT_PRIMARY};
-    font-family: "Inter", "Cantarell", "Noto Sans", sans-serif;
+    font-family: {FONT_UI};
     font-size: 13px;
 }}
 
-QFrame#OuterPanel, QFrame#SidebarPanel, QFrame#ContentPanel {{
-    background-color: {BG_PANEL};
-    border: 1px solid {BORDER_SUBTLE};
-    border-radius: 12px;
+QFrame#SidebarPanel {{
+    background-color: {BG_SIDEBAR};
+    border: none;
+    border-right: 1px solid {BORDER_HAIRLINE};
 }}
 
-QFrame#Card {{
-    background-color: {BG_CARD};
-    border: 1px solid {BORDER_SUBTLE};
-    border-radius: 9px;
+QScrollArea, QWidget#SidebarScrollContent {{
+    border: none;
+    background-color: transparent;
 }}
 
-QFrame#StatCard {{
-    background-color: {BG_CARD};
-    border: 1px solid {BORDER_SUBTLE};
-    border-radius: 9px;
+QFrame#SectionDivider {{
+    background-color: {BORDER_HAIRLINE};
+    max-height: 1px;
+    min-height: 1px;
+    border: none;
 }}
 
-QLabel#SectionTitle {{
-    color: {ACCENT_ORANGE};
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.6px;
-    background: transparent;
+QFrame#MetricRibbon {{
+    background-color: {BG_CANVAS};
+    border: 1px solid {BORDER_HAIRLINE};
+    border-radius: 8px;
 }}
 
-QLabel#BigValue {{
+QFrame#MetricDivider {{
+    background-color: {BORDER_HAIRLINE};
+    max-width: 1px;
+    min-width: 1px;
+    border: none;
+}}
+
+QFrame#ToolbarStrip {{
+    background-color: {BG_SIDEBAR};
+    border: 1px solid {BORDER_HAIRLINE};
+    border-radius: 8px;
+}}
+
+QFrame#ChartSurface {{
+    background-color: {BG_CANVAS};
+    border: 1px solid {BORDER_HAIRLINE};
+    border-radius: 8px;
+}}
+
+QFrame#SegmentedTrack {{
+    background-color: {BG_SUBTLE};
+    border: 1px solid {BORDER_HAIRLINE};
+    border-radius: 8px;
+}}
+
+QLabel#SidebarHeading {{
     color: {TEXT_PRIMARY};
-    font-family: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", monospace;
-    font-size: 18px;
+    font-size: 13px;
     font-weight: 700;
     background: transparent;
 }}
 
-QLabel#StatValue {{
-    color: {ACCENT_CYAN};
-    font-family: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", monospace;
-    font-size: 16px;
-    font-weight: 700;
+QLabel#SectionHeading {{
+    color: {TEXT_SECONDARY};
+    font-size: 12px;
+    font-weight: 600;
+    background: transparent;
+}}
+
+QLabel#MonoValue {{
+    color: {TEXT_PRIMARY};
+    font-family: {FONT_MONO};
+    font-size: 15px;
+    font-weight: 600;
     background: transparent;
 }}
 
@@ -80,225 +124,278 @@ QLabel#Muted {{
 }}
 
 QPushButton {{
-    background-color: #202a37;
+    background-color: {BG_CANVAS};
     color: {TEXT_PRIMARY};
-    border: 1px solid {BORDER_SUBTLE};
-    border-radius: 7px;
-    padding: 6px 12px;
-    font-weight: 600;
+    border: 1px solid {BORDER_STRONG};
+    border-radius: 6px;
+    padding: 5px 11px;
+    font-weight: 500;
 }}
 
 QPushButton:hover {{
-    background-color: #293647;
-    border-color: #465872;
+    background-color: #F9FAFB;
+    border-color: #9CA3AF;
 }}
 
 QPushButton:pressed {{
-    background-color: #19222d;
+    background-color: {BG_SUBTLE};
 }}
 
 QPushButton:disabled {{
-    color: #5b697d;
-    background-color: #161c24;
-    border-color: #202834;
+    color: #9CA3AF;
+    background-color: #F9FAFB;
+    border-color: {BORDER_HAIRLINE};
 }}
 
 QPushButton#PrimaryBtn {{
-    background-color: {ACCENT_ORANGE};
-    color: #0f1318;
-    border: 1px solid #f0955e;
-    font-weight: 700;
+    background-color: {ACCENT_INK};
+    color: #FFFFFF;
+    border: 1px solid {ACCENT_INK};
+    font-weight: 600;
 }}
 
 QPushButton#PrimaryBtn:hover {{
-    background-color: #ea8c54;
+    background-color: #27272A;
+    border-color: #27272A;
 }}
 
-QPushButton#SuccessBtn {{
-    background-color: #15803d;
-    color: #ffffff;
-    border: 1px solid #22c55e;
-    font-weight: 700;
+QPushButton#PrimaryBtn:pressed {{
+    background-color: #3F3F46;
 }}
 
-QPushButton#SuccessBtn:hover {{
-    background-color: #16a34a;
+QPushButton#AccentBtn {{
+    background-color: {ACCENT_COBALT};
+    color: #FFFFFF;
+    border: 1px solid {ACCENT_COBALT};
+    font-weight: 600;
 }}
 
-QPushButton#DangerBtn {{
-    background-color: #7f1d1d;
-    color: #fecaca;
-    border: 1px solid #ef4444;
+QPushButton#AccentBtn:hover {{
+    background-color: #1E40AF;
 }}
 
-QPushButton#DangerBtn:hover {{
-    background-color: #991b1b;
+QPushButton#GhostDangerBtn {{
+    background-color: {BG_CANVAS};
+    color: #B91C1C;
+    border: 1px solid #FECACA;
+    font-weight: 500;
+}}
+
+QPushButton#GhostDangerBtn:hover {{
+    background-color: #FEF2F2;
+    border-color: #FCA5A5;
 }}
 
 QPushButton#TabPill {{
-    background-color: {BG_PANEL};
-    color: {TEXT_MUTED};
-    border: 1.5px solid {BORDER_SUBTLE};
-    border-radius: 10px;
-    padding: 9px 20px;
-    font-size: 14px;
-    font-weight: 700;
+    background-color: transparent;
+    color: {TEXT_SECONDARY};
+    border: none;
+    border-radius: 6px;
+    padding: 6px 16px;
+    font-size: 13px;
+    font-weight: 600;
 }}
 
 QPushButton#TabPill:hover {{
     color: {TEXT_PRIMARY};
-    border-color: #556782;
 }}
 
 QPushButton#TabPill[active="true"] {{
-    background-color: #241913;
-    color: #ffb07c;
-    border: 1.5px solid {ACCENT_ORANGE};
+    background-color: {BG_CANVAS};
+    color: {TEXT_PRIMARY};
+    border: 1px solid {BORDER_HAIRLINE};
 }}
 
 QPushButton#ModeToggle {{
+    background-color: {BG_CANVAS};
+    color: {TEXT_SECONDARY};
+    border: 1px solid {BORDER_STRONG};
+    border-radius: 5px;
     padding: 4px 8px;
     font-size: 11px;
+    font-weight: 500;
+}}
+
+QPushButton#ModeToggle:hover {{
+    background-color: #F9FAFB;
+    color: {TEXT_PRIMARY};
 }}
 
 QPushButton#ModeToggle:checked {{
-    background-color: #2b1d14;
-    color: #ffb07c;
-    border: 1px solid {ACCENT_ORANGE};
+    background-color: {ACCENT_INK};
+    color: #FFFFFF;
+    border: 1px solid {ACCENT_INK};
+    font-weight: 600;
 }}
 
 QComboBox, QDoubleSpinBox, QSpinBox {{
     background-color: {BG_INPUT};
     color: {TEXT_PRIMARY};
-    border: 1px solid {BORDER_SUBTLE};
+    border: 1px solid {BORDER_STRONG};
     border-radius: 6px;
-    padding: 5px 8px;
+    padding: 4px 8px;
+}}
+
+QComboBox:focus, QDoubleSpinBox:focus, QSpinBox:focus {{
+    border-color: {ACCENT_COBALT};
+}}
+
+QComboBox::drop-down {{
+    border: none;
+    width: 22px;
+}}
+
+QSpinBox::up-button, QSpinBox::down-button,
+QDoubleSpinBox::up-button, QDoubleSpinBox::down-button {{
+    background-color: transparent;
+    border: none;
+    width: 16px;
+}}
+
+QComboBox QAbstractItemView {{
+    background-color: {BG_CANVAS};
+    color: {TEXT_PRIMARY};
+    border: 1px solid {BORDER_STRONG};
+    selection-background-color: #EFF6FF;
+    selection-color: {TEXT_PRIMARY};
 }}
 
 QProgressBar {{
-    background-color: {BG_INPUT};
-    border: 1px solid {BORDER_SUBTLE};
-    border-radius: 4px;
-    height: 10px;
-    text-align: center;
-    font-size: 10px;
+    background-color: #E5E7EB;
+    border: none;
+    border-radius: 3px;
+    height: 6px;
 }}
 
 QProgressBar::chunk {{
-    background-color: {ACCENT_CYAN};
+    background-color: {ACCENT_COBALT};
     border-radius: 3px;
 }}
 
 QTableWidget {{
-    background-color: {BG_INPUT};
-    alternate-background-color: #151c26;
+    background-color: {BG_CANVAS};
+    alternate-background-color: #FAFBFD;
     color: {TEXT_PRIMARY};
-    gridline-color: #242f3e;
-    border: 1px solid {BORDER_SUBTLE};
+    gridline-color: #F0F2F5;
+    border: 1px solid {BORDER_HAIRLINE};
     border-radius: 8px;
-    selection-background-color: #2c435e;
-    font-family: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", monospace;
+    selection-background-color: #EFF6FF;
+    selection-color: {TEXT_PRIMARY};
+    font-family: {FONT_MONO};
     font-size: 12px;
 }}
 
 QHeaderView::section {{
-    background-color: #1c2430;
-    color: #cbd5e1;
+    background-color: {BG_SIDEBAR};
+    color: {TEXT_SECONDARY};
     border: none;
-    border-bottom: 1px solid {BORDER_SUBTLE};
-    border-right: 1px solid #242f3e;
-    padding: 6px 8px;
-    font-weight: 700;
+    border-bottom: 1px solid {BORDER_HAIRLINE};
+    border-right: 1px solid #F0F2F5;
+    padding: 7px 8px;
+    font-family: {FONT_UI};
+    font-weight: 600;
     font-size: 11px;
 }}
 
 QPlainTextEdit#RawConsole {{
-    background-color: #0b0e13;
-    color: #93c5fd;
-    border: 1px solid {BORDER_SUBTLE};
-    border-radius: 7px;
-    font-family: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", monospace;
-    font-size: 11px;
+    background-color: {BG_CANVAS};
+    color: #334155;
+    border: 1px solid {BORDER_HAIRLINE};
+    border-radius: 6px;
+    font-family: {FONT_MONO};
+    font-size: 10.5px;
+    padding: 4px;
 }}
 
 QCheckBox {{
     spacing: 7px;
+    color: {TEXT_PRIMARY};
     background: transparent;
 }}
 
-QSlider::groove:horizontal {{
-    height: 6px;
-    background: #202a37;
-    border-radius: 3px;
+QSplitter::handle {{
+    background-color: transparent;
 }}
 
-QSlider::handle:horizontal {{
-    background: {ACCENT_ORANGE};
-    border: 1px solid #ffd4b8;
-    width: 14px;
-    margin: -4px 0;
-    border-radius: 7px;
-}}
-
-QScrollArea, QWidget#SidebarScrollContent {{
-    border: none;
+QScrollBar:vertical {{
     background: transparent;
+    width: 8px;
+    margin: 2px;
+}}
+
+QScrollBar::handle:vertical {{
+    background: #D1D5DB;
+    border-radius: 4px;
+    min-height: 24px;
+}}
+
+QScrollBar::handle:vertical:hover {{
+    background: #9CA3AF;
+}}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
+    height: 0px;
 }}
 """
 
 
-def make_dark_chart(title: str, x_label: str, y_label: str) -> tuple[QChart, QChartView, QValueAxis, QValueAxis]:
-    """Create a styled dark-mode QtCharts figure ready for live 60 FPS updates."""
+def make_light_chart(
+    title: str, x_label: str, y_label: str
+) -> tuple[QChart, QChartView, QValueAxis, QValueAxis]:
+    """Create a crisp, print-ready daylight QtCharts figure."""
     chart = QChart()
     chart.setTitle(title)
-    chart.setBackgroundBrush(QBrush(QColor(BG_CARD)))
-    chart.setPlotAreaBackgroundBrush(QBrush(QColor("#11161e")))
+    chart.setBackgroundBrush(QBrush(QColor(BG_CANVAS)))
+    chart.setPlotAreaBackgroundBrush(QBrush(QColor("#FAFBFC")))
     chart.setPlotAreaBackgroundVisible(True)
-    chart.setBackgroundRoundness(8.0)
+    chart.setBackgroundRoundness(0.0)
+    chart.setMargins(QMargins(10, 8, 12, 6))
 
-    title_font = QFont("Inter", 10, QFont.Weight.Bold)
+    title_font = QFont("Adwaita Sans", 10, QFont.Weight.DemiBold)
     chart.setTitleFont(title_font)
     chart.setTitleBrush(QBrush(QColor(TEXT_PRIMARY)))
 
     chart.legend().setVisible(True)
     chart.legend().setAlignment(Qt.AlignmentFlag.AlignBottom)
-    chart.legend().setLabelColor(QColor("#cbd5e1"))
-    chart.legend().setFont(QFont("Inter", 9))
+    chart.legend().setLabelColor(QColor(TEXT_SECONDARY))
+    chart.legend().setFont(QFont("Adwaita Sans", 9))
 
     axis_x = QValueAxis()
     axis_y = QValueAxis()
-    label_font = QFont("JetBrains Mono", 8)
-    title_axis_font = QFont("Inter", 9, QFont.Weight.DemiBold)
+    label_font = QFont("Geist Mono", 8)
+    title_axis_font = QFont("Adwaita Sans", 9, QFont.Weight.Medium)
 
     for ax, label in ((axis_x, x_label), (axis_y, y_label)):
         ax.setTitleText(label)
-        ax.setTitleBrush(QBrush(QColor("#cbd5e1")))
+        ax.setTitleBrush(QBrush(QColor(TEXT_SECONDARY)))
         ax.setTitleFont(title_axis_font)
         ax.setLabelsBrush(QBrush(QColor(TEXT_MUTED)))
         ax.setLabelsFont(label_font)
-        ax.setLinePen(QPen(QColor("#334155"), 1))
-        ax.setGridLinePen(QPen(QColor("#1e293b"), 1, Qt.PenStyle.DashLine))
+        ax.setLinePen(QPen(QColor("#CBD5E1"), 1))
+        ax.setGridLinePen(QPen(QColor("#E9EDF2"), 1, Qt.PenStyle.SolidLine))
 
     chart.addAxis(axis_x, Qt.AlignmentFlag.AlignBottom)
     chart.addAxis(axis_y, Qt.AlignmentFlag.AlignLeft)
 
     view = QChartView(chart)
     view.setRenderHint(QPainter.RenderHint.Antialiasing)
-    view.setStyleSheet("background: transparent; border: none;")
+    view.setStyleSheet(
+        f"background-color: {BG_CANVAS}; border: 1px solid {BORDER_HAIRLINE}; border-radius: 8px;"
+    )
     return chart, view, axis_x, axis_y
 
 
 def badge_style(kind: str) -> str:
-    """Return pill stylesheet for OK / WARN / ERR / INFO status badges."""
+    """Muted washed-pastel status badges (editorial utilitarian minimalism)."""
     palette = {
-        "ok": ("#052e16", "#22c55e", "#4ade80"),
-        "warn": ("#422006", "#f59e0b", "#fcd34d"),
-        "err": ("#450a0a", "#ef4444", "#fca5a5"),
-        "info": ("#0c4a6e", "#38bdf8", "#7dd3fc"),
-        "muted": ("#1e293b", "#475569", "#94a3b8"),
+        "ok": ("#EDF7EE", "#BBE5C0", "#1E6631"),
+        "warn": ("#FEF7E0", "#F5D98B", "#8A5A00"),
+        "err": ("#FDECEC", "#F5BDBD", "#9F2F2D"),
+        "info": ("#EBF5FF", "#BADBFB", "#1E5AA8"),
+        "muted": ("#EEF0F3", "#DDE1E6", "#525866"),
     }
     bg, border, fg = palette.get(kind, palette["muted"])
     return (
         f"background-color: {bg}; border: 1px solid {border}; color: {fg};"
-        "border-radius: 5px; padding: 2px 7px; font-size: 11px; font-weight: 700;"
+        "border-radius: 10px; padding: 2px 8px; font-size: 10.5px; font-weight: 600;"
     )
