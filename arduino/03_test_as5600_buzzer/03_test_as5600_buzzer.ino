@@ -41,11 +41,15 @@ const float ADC_MAX_3V3 = 675.2f;
 float zeroPrismDeg = 0.0f;
 float zeroArmDeg   = 0.0f;
 
+int lastErr = 0, lastGot = 0;
+
 bool readReg8(uint8_t reg, uint8_t &val) {
   Wire.beginTransmission(AS5600_ADDR);
   Wire.write(reg);
-  if (Wire.endTransmission(false) != 0) return false;
-  if (Wire.requestFrom(AS5600_ADDR, (uint8_t)1) != 1) return false;
+  lastErr = Wire.endTransmission(true);
+  if (lastErr != 0) return false;
+  lastGot = Wire.requestFrom(AS5600_ADDR, (uint8_t)1);
+  if (lastGot != 1) return false;
   val = Wire.read();
   return true;
 }
@@ -53,8 +57,10 @@ bool readReg8(uint8_t reg, uint8_t &val) {
 bool readReg16(uint8_t reg, uint16_t &val) {
   Wire.beginTransmission(AS5600_ADDR);
   Wire.write(reg);
-  if (Wire.endTransmission(false) != 0) return false;
-  if (Wire.requestFrom(AS5600_ADDR, (uint8_t)2) != 2) return false;
+  lastErr = Wire.endTransmission(true);
+  if (lastErr != 0) return false;
+  lastGot = Wire.requestFrom(AS5600_ADDR, (uint8_t)2);
+  if (lastGot != 2) return false;
   uint8_t hi = Wire.read();
   uint8_t lo = Wire.read();
   val = ((uint16_t)hi << 8) | lo;
@@ -73,11 +79,34 @@ float wrapDeg(float a) {
   return a;
 }
 
+bool isPwmMode2 = false;
+
 int readAvgA0() {
   analogRead(ARM_ENC_PIN);
   long sum = 0;
   for (uint8_t i = 0; i < 16; i++) sum += analogRead(ARM_ENC_PIN);
   return (int)(sum / 16);
+}
+
+// Reads AS5600 #2 PWM duty cycle directly on A0 (digital pin 14) with 12-bit precision!
+bool readPwmAngleA0(float &degOut, float &dutyPctOut, unsigned long &periodUsOut) {
+  unsigned long sumH = 0, sumL = 0;
+  const uint8_t N = 4;
+  for (uint8_t i = 0; i < N; i++) {
+    unsigned long tH = pulseIn(ARM_ENC_PIN, HIGH, 25000);
+    unsigned long tL = pulseIn(ARM_ENC_PIN, LOW,  25000);
+    if (tH == 0 || tL == 0) return false;
+    sumH += tH;
+    sumL += tL;
+  }
+  unsigned long tot = sumH + sumL;
+  periodUsOut = tot / N;
+  float duty = (float)sumH / (float)tot;
+  dutyPctOut = duty * 100.0f;
+  // AS5600 PWM spec: 128 clocks HIGH start + 0..4095 data + 128 clocks LOW stop (4351 total)
+  float norm = (duty - 0.02942f) / 0.94116f;
+  degOut = constrain(norm, 0.0f, 1.0f) * 360.0f;
+  return true;
 }
 
 void setup() {
@@ -87,31 +116,40 @@ void setup() {
   Serial.begin(115200);
   delay(250);
 
+  // Keep Uno's weak ~35k internal pull-ups enabled so the bus reaches ~3.67V,
+  // safely above ATmega328P's 3.50V I2C VIH threshold while staying under AS5600's 3.8V max!
   Wire.begin();
-  // IMPORTANT: Disable Uno's internal 5V pull-ups on A4/A5 so the 3.3V AS5600
-  // board's own 10 kOhm pull-ups hold the I2C bus safely at 3.3V!
-  digitalWrite(SDA, LOW);
-  digitalWrite(SCL, LOW);
-  Wire.setClock(100000);
+  Wire.setClock(50000); // Slower 50 kHz clock = much more reliable on breadboard DuPont wires!
+  Wire.setWireTimeout(25000, true);
 
   Serial.println(F("\n=== PH 3039 Step 3: AS5600 #1 (I2C A4/A5) + AS5600 #2 (A0) + Buzzer (D7) ==="));
-  Serial.println(F("Commands: [z] Zero angles | [b] Buzzer test"));
+  Serial.println(F("Commands: [z] Zero angles | [b] Buzzer test | [s] Rescan I2C"));
 
-  // Quick I2C check for AS5600 #1
-  Wire.beginTransmission(AS5600_ADDR);
-  if (Wire.endTransmission() == 0) {
-    Serial.println(F("AS5600 #1 detected on I2C address 0x36! [OK]"));
+  // Full I2C scan on boot
+  uint8_t found = 0;
+  Serial.print(F("Scanning I2C (A4=SDA, A5=SCL)... "));
+  for (uint8_t addr = 8; addr < 120; addr++) {
+    Wire.beginTransmission(addr);
+    if (Wire.endTransmission() == 0) {
+      Serial.print(F("0x"));
+      if (addr < 16) Serial.print('0');
+      Serial.print(addr, HEX);
+      Serial.print(' ');
+      found++;
+    }
+  }
+  if (found == 0) {
+    Serial.println(F("NONE! Check 3.3V, GND, SDA->A4, SCL->A5."));
   } else {
-    Serial.println(F("WARNING: AS5600 #1 NOT found at 0x36! Check 3.3V, GND, SDA->A4, SCL->A5."));
+    Serial.println(F("[OK]"));
   }
 
-  // Cheerful startup double-beep on D7
-  beep(1800, 70);
-  beep(2400, 90);
+  // Cheerful startup beep on D7
+  beep(2000, 80);
 }
 
 void loop() {
-  // 1. Read AS5600 #1 (I2C)
+  // 1. Read AS5600 #1 (I2C on A4/A5)
   uint8_t status = 0, agc = 0;
   uint16_t raw1 = 0, mag1 = 0;
   bool ok1 = readReg8(0x0B, status) && readReg16(0x0C, raw1);
@@ -127,13 +165,15 @@ void loop() {
   int adc2 = readAvgA0();
   float v2 = adc2 * (5.0f / 1023.0f);
   float pinionDeg = constrain(adc2 / ADC_MAX_3V3, 0.0f, 1.0f) * 360.0f;
+  bool ok2 = true;
+  isPwmMode2 = false;
 
   // Handle serial commands
   while (Serial.available() > 0) {
     char c = Serial.read();
     if (c == 'z' || c == 'Z') {
       if (ok1) zeroPrismDeg = prismDeg;
-      zeroArmDeg = pinionDeg;
+      if (ok2) zeroArmDeg = pinionDeg;
       Serial.println(F("--> Zeroed both encoders at current positions!"));
       beep(2200, 60);
     } else if (c == 'b' || c == 'B') {
@@ -145,11 +185,15 @@ void loop() {
   // Print formatted live status
   Serial.print(F("AS5600 #1 (I2C): "));
   if (!ok1) {
-    Serial.print(F("NOT FOUND!           "));
+    Serial.print(F("ERR(e="));
+    Serial.print(lastErr);
+    Serial.print(F(",n="));
+    Serial.print(lastGot);
+    Serial.print(F(")          "));
   } else {
-    bool md = (status & 0x20) != 0; // Magnet detected
-    bool ml = (status & 0x10) != 0; // Magnet too weak
-    bool mh = (status & 0x08) != 0; // Magnet too strong
+    bool md = (status & 0x20) != 0;
+    bool ml = (status & 0x10) != 0;
+    bool mh = (status & 0x08) != 0;
     Serial.print(wrapDeg(prismDeg - zeroPrismDeg), 2);
     Serial.print(F(" deg (raw="));
     Serial.print(raw1);
@@ -174,5 +218,5 @@ void loop() {
   Serial.print(v2, 2);
   Serial.println(F("V)"));
 
-  delay(150);
+  delay(120);
 }
