@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import time
 from collections import deque
 from dataclasses import dataclass
 from datetime import datetime
@@ -77,7 +78,10 @@ class Experiment17Tab(QWidget):
         self._sweep_anchor_i: Optional[float] = None
         self._sweep_trace: Deque[Tuple[float, int]] = deque(maxlen=140)
         self._peak_sample: Optional[SensorSample] = None
+        self._peak_time: float = 0.0
         self._armed_for_auto = False
+        self._peak_committed = False
+        self._last_auto_commit_time: float = 0.0
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -114,12 +118,13 @@ class Experiment17Tab(QWidget):
         self.btn_reset_peak.clicked.connect(self._reset_peak_hold)
 
         self.chk_auto_capture = QCheckBox("Auto-capture ≥")
+        self.chk_auto_capture.setChecked(True)
         self.chk_auto_capture.setToolTip(
-            "Automatically logs the exact arm peak once A1 crosses threshold and drops back down"
+            "Hands-free mode: automatically logs each peak when you sweep past or hold steady on the beam"
         )
         self.spn_threshold = QSpinBox()
-        self.spn_threshold.setRange(30, 750)
-        self.spn_threshold.setValue(120)
+        self.spn_threshold.setRange(25, 750)
+        self.spn_threshold.setValue(80)
         self.spn_threshold.setSingleStep(10)
         self.spn_threshold.setFixedWidth(68)
 
@@ -321,44 +326,77 @@ class Experiment17Tab(QWidget):
     def _reset_peak_hold(self) -> None:
         self._sweep_trace.clear()
         self._peak_sample = None
+        self._peak_time = 0.0
         self._armed_for_auto = False
+        self._peak_committed = False
         self.ser_sweep.clear()
         self.ser_peak_dot.clear()
         self.lbl_peak_readout.setText("Peak reset — sweep arm across beam")
         self.lbl_peak_readout.setStyleSheet(badge_style("muted"))
 
+    def next_uncaptured_target(self) -> Optional[int]:
+        """Return the next Table 17.1 target angle not yet captured within ±1.8°."""
+        for ang in HANDBOOK_TARGETS_DEG:
+            if not any(abs(r.i_deg - ang) <= 1.8 for r in self._rows):
+                return ang
+        return None
+
     def on_sample(self, sample: SensorSample) -> None:
         self._last_sample = sample
+        now = time.monotonic()
         i_val = sample.prism_deg
         arm_val = sample.arm_deg
         a1 = sample.net1
+        thresh = self.spn_threshold.value()
 
+        # If prism table moved to a new incidence angle (> 1.4 deg), flush any pending auto-peak first!
         if self._sweep_anchor_i is None or abs(i_val - self._sweep_anchor_i) > 1.4:
+            if (
+                self.chk_auto_capture.isChecked()
+                and self._armed_for_auto
+                and not self._peak_committed
+                and self._peak_sample is not None
+                and self._peak_sample.net1 >= thresh
+            ):
+                self._commit_sample(self._peak_sample, auto=True)
             self._sweep_anchor_i = i_val
             self._sweep_trace.clear()
             self._peak_sample = None
+            self._peak_time = now
             self._armed_for_auto = False
+            self._peak_committed = False
 
         self._sweep_trace.append((arm_val, a1))
 
+        # Update peak-hold tracker
         if self._peak_sample is None or a1 > self._peak_sample.net1:
             self._peak_sample = sample
+            self._peak_time = now
+            if a1 >= thresh:
+                self._armed_for_auto = True
+                self._peak_committed = False
 
-        thresh = self.spn_threshold.value()
         if self._peak_sample is not None and self._peak_sample.net1 >= thresh:
-            self._armed_for_auto = True
             d_pk = self._compute_d(self._peak_sample.prism_deg, self._peak_sample.arm_deg)
+            if self.chk_auto_capture.isChecked() and self._armed_for_auto and not self._peak_committed:
+                passed_peak = a1 < 0.62 * self._peak_sample.net1
+                steady_dwell = (now - self._peak_time) >= 0.90 and abs(arm_val - self._peak_sample.arm_deg) <= 0.85
+                cooldown_ok = (now - self._last_auto_commit_time) >= 0.80
+                if cooldown_ok and (passed_peak or steady_dwell):
+                    committed = self._commit_sample(self._peak_sample, auto=True)
+                    self._peak_committed = True
+                    self._armed_for_auto = False
+                    if committed:
+                        self._last_auto_commit_time = now
+
+            prefix = "Auto-saved" if self._peak_committed else "Peak"
             self.lbl_peak_readout.setText(
-                f"Peak A1={self._peak_sample.net1}  @  i={self._peak_sample.prism_deg:.2f}°, d={d_pk:.2f}°"
+                f"{prefix} A1={self._peak_sample.net1}  @  i={self._peak_sample.prism_deg:.2f}°, d={d_pk:.2f}°"
             )
             self.lbl_peak_readout.setStyleSheet(badge_style("ok"))
-            if self.chk_auto_capture.isChecked() and self._armed_for_auto and a1 < 0.55 * self._peak_sample.net1:
-                self._commit_sample(self._peak_sample, auto=True)
-                self._armed_for_auto = False
-                self._peak_sample = None
         else:
             self.lbl_peak_readout.setText(f"Live i={i_val:.2f}°  φ={arm_val:.2f}°  A1={a1}")
-            self.lbl_peak_readout.setStyleSheet(badge_style("info" if a1 > 40 else "muted"))
+            self.lbl_peak_readout.setStyleSheet(badge_style("info" if a1 > 35 else "muted"))
 
         d_live = self._compute_d(i_val, arm_val)
         self.ser_live_cursor.replace([QPointF(i_val, d_live)])
@@ -386,24 +424,41 @@ class Experiment17Tab(QWidget):
             return
         self._commit_sample(target, auto=False)
 
-    def _commit_sample(self, sample: SensorSample, auto: bool) -> None:
-        if auto:
-            for row in self._rows:
-                if abs(row.i_deg - sample.prism_deg) < 0.6:
-                    return
+    def _commit_sample(self, sample: SensorSample, auto: bool) -> bool:
+        # Ignore straight-through zeroing (< 10 deg) during hands-free auto-capture
+        if auto and abs(sample.prism_deg) < 10.0:
+            return False
 
         d_corr = self._compute_d(sample.prism_deg, sample.arm_deg)
+        now_str = datetime.now().strftime("%H:%M:%S")
+
+        if auto:
+            for existing in self._rows:
+                if abs(existing.i_deg - sample.prism_deg) < 1.3:
+                    # Refine existing angle only if we found a noticeably stronger peak
+                    if sample.net1 > existing.peak_a1 + 8:
+                        existing.i_deg = round(sample.prism_deg, 2)
+                        existing.arm_raw_deg = round(sample.arm_deg, 2)
+                        existing.d_corr_deg = round(d_corr, 2)
+                        existing.peak_a1 = sample.net1
+                        existing.timestamp = now_str
+                        self.beep_requested.emit()
+                        self._recompute_all_rows_and_fit()
+                        return True
+                    return False
+
         row = Exp17Row(
             i_deg=round(sample.prism_deg, 2),
             arm_raw_deg=round(sample.arm_deg, 2),
             d_corr_deg=round(d_corr, 2),
             peak_a1=sample.net1,
-            timestamp=datetime.now().strftime("%H:%M:%S"),
+            timestamp=now_str,
         )
         self._rows.append(row)
         self._rows.sort(key=lambda r: r.i_deg)
         self.beep_requested.emit()
         self._recompute_all_rows_and_fit()
+        return True
 
     def _recompute_all_rows_and_fit(self) -> None:
         for _ in range(2):

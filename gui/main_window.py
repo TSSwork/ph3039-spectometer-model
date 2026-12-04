@@ -1,7 +1,8 @@
-"""Main Qt6 window assembling the clean light-mode workspace: stone sidebar + white Exp 17 / 18 canvas."""
+"""Main Qt6 window assembling the clean light-mode workspace with live prism orientation bar."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Optional, Union
 
 from PySide6.QtCore import Qt
@@ -18,6 +19,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .prism_dial import LivePrismAngleBar
 from .serial_worker import SensorSample, SerialWorker, SimulatedWorker
 from .sidebar import ComponentStatusSidebar
 from .tab_exp17 import Experiment17Tab
@@ -31,11 +33,16 @@ class SpectrometerMainWindow(QMainWindow):
     def __init__(self, initial_port: Optional[str] = None, start_demo: bool = False) -> None:
         super().__init__()
         self.setWindowTitle("PH 3039 Mini-Spectrometer Studio — Experiments 17 & 18")
-        self.resize(1380, 850)
-        self.setMinimumSize(1060, 680)
+        self.resize(1380, 880)
+        self.setMinimumSize(1060, 700)
         self.setStyleSheet(APP_STYLESHEET)
 
         self._worker: Optional[Union[SerialWorker, SimulatedWorker]] = None
+        self._last_raw_prism_deg: float = 0.0
+        self._last_raw_arm_deg: float = 0.0
+        self._prism_tare_deg: float = 0.0
+        self._arm_tare_deg: float = 0.0
+        self._last_sample: Optional[SensorSample] = None
 
         central = QWidget()
         self.setCentralWidget(central)
@@ -47,12 +54,13 @@ class SpectrometerMainWindow(QMainWindow):
         self.sidebar = ComponentStatusSidebar()
         main_row.addWidget(self.sidebar)
 
-        # Right Workspace: Pure white canvas with clean segmented top switcher
+        # Right Workspace: Pure white canvas
         workspace = QWidget()
         right_col = QVBoxLayout(workspace)
-        right_col.setContentsMargins(20, 14, 20, 16)
-        right_col.setSpacing(12)
+        right_col.setContentsMargins(20, 12, 20, 14)
+        right_col.setSpacing(10)
 
+        # Top segmented tab bar
         top_bar = QHBoxLayout()
         top_bar.setSpacing(12)
 
@@ -83,6 +91,11 @@ class SpectrometerMainWindow(QMainWindow):
         top_bar.addWidget(self.lbl_rig_tag)
         right_col.addLayout(top_bar)
 
+        # Intuitive Live Prism Orientation & Independent Zero Bar (always visible!)
+        self.prism_bar = LivePrismAngleBar()
+        right_col.addWidget(self.prism_bar)
+
+        # Experiment content stack
         self.stack = QStackedWidget()
         self.tab17 = Experiment17Tab()
         self.tab18 = Experiment18Tab()
@@ -98,6 +111,9 @@ class SpectrometerMainWindow(QMainWindow):
         self.sidebar.demo_toggled.connect(self.toggle_demo)
         self.sidebar.command_requested.connect(self.send_rig_command)
         self.sidebar.parallax_toggled.connect(self.tab17.set_parallax_enabled)
+
+        self.prism_bar.zero_prism_requested.connect(self.zero_prism_only)
+        self.prism_bar.zero_arm_requested.connect(self.zero_arm_only)
 
         self.tab17.fit_updated.connect(self.tab18.set_exp17_fit)
         self.tab17.beep_requested.connect(lambda: self.send_rig_command("b"))
@@ -125,6 +141,26 @@ class SpectrometerMainWindow(QMainWindow):
         if self.stack.currentIndex() == 0:
             self.tab17.capture_current_peak()
 
+    def zero_prism_only(self) -> None:
+        """Reset ONLY the prism incidence angle i to 0.00° without disturbing arm zero."""
+        self._prism_tare_deg = self._last_raw_prism_deg
+        self.send_rig_command("b")
+        self.sidebar.append_raw_line(f"[ZERO] Prism table zeroed at raw {self._prism_tare_deg:+.2f}° -> i = 0.00°")
+        if self._last_sample is not None:
+            self._dispatch_tared(self._last_sample)
+        else:
+            self.prism_bar.update_live(0.0, 0.0, self.tab17.next_uncaptured_target())
+
+    def zero_arm_only(self) -> None:
+        """Reset ONLY the detector arm angle φ to 0.00° without disturbing prism zero."""
+        self._arm_tare_deg = self._last_raw_arm_deg
+        self.send_rig_command("b")
+        self.sidebar.append_raw_line(f"[ZERO] Detector arm zeroed at raw {self._arm_tare_deg:+.2f}° -> φ = 0.00°")
+        if self._last_sample is not None:
+            self._dispatch_tared(self._last_sample)
+        else:
+            self.prism_bar.update_live(0.0, 0.0, self.tab17.next_uncaptured_target())
+
     def stop_worker(self) -> None:
         if self._worker is not None:
             self._worker.stop()
@@ -135,12 +171,16 @@ class SpectrometerMainWindow(QMainWindow):
 
     def connect_serial(self, port: str) -> None:
         self.stop_worker()
+        self._prism_tare_deg = 0.0
+        self._arm_tare_deg = 0.0
         worker = SerialWorker(port=port, baudrate=115200, parent=self)
         self._attach_worker(worker, is_demo=False)
         worker.start()
 
     def toggle_demo(self, enabled: bool) -> None:
         self.stop_worker()
+        self._prism_tare_deg = 0.0
+        self._arm_tare_deg = 0.0
         if not enabled:
             return
         worker = SimulatedWorker(n_glass=1.515, parent=self)
@@ -158,15 +198,41 @@ class SpectrometerMainWindow(QMainWindow):
         worker.error_occurred.connect(self._on_worker_error)
 
     def _on_sample(self, sample: SensorSample) -> None:
-        self.sidebar.update_sample(sample)
-        self.tab17.on_sample(sample)
-        self.tab18.on_sample(sample)
+        self._last_sample = sample
+        self._last_raw_prism_deg = sample.prism_deg
+        self._last_raw_arm_deg = sample.arm_deg
+        self._dispatch_tared(sample)
+
+    def _dispatch_tared(self, raw_sample: SensorSample) -> None:
+        tared = replace(
+            raw_sample,
+            prism_deg=round(raw_sample.prism_deg - self._prism_tare_deg, 2),
+            arm_deg=round(raw_sample.arm_deg - self._arm_tare_deg, 2),
+        )
+        self.sidebar.update_sample(tared)
+        n_est = self.tab17._fit.n_fit if self.tab17._fit.valid else 1.515
+        self.prism_bar.update_live(
+            tared.prism_deg,
+            tared.arm_deg,
+            next_target_deg=self.tab17.next_uncaptured_target(),
+            n_est=n_est,
+        )
+        self.tab17.on_sample(tared)
+        self.tab18.on_sample(tared)
 
     def _on_worker_error(self, msg: str) -> None:
         self.sidebar.append_raw_line(f"[ERROR] {msg}")
         QMessageBox.warning(self, "Serial Connection Error", msg)
 
     def send_rig_command(self, cmd: str) -> None:
+        c = cmd.strip().lower()[:1]
+        if c == "z":
+            self._prism_tare_deg = 0.0
+            self._arm_tare_deg = 0.0
+        elif c == "r":
+            self._prism_tare_deg = 0.0
+        elif c == "f":
+            self._arm_tare_deg = 0.0
         if self._worker is not None:
             self._worker.send_command(cmd)
 
