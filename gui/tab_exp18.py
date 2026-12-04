@@ -150,26 +150,26 @@ class Experiment18Tab(QWidget):
         self.ax_tir_y.setRange(0.0, 550.0)
 
         self.ser_raw = QScatterSeries()
-        self.ser_raw.setName("Raw A2 Samples")
+        self.ser_raw.setName("Raw A2")
         self.ser_raw.setMarkerSize(5.0)
         self.ser_raw.setColor(QColor("#38bdf888"))
         self.ser_raw.setBorderColor(QColor("#38bdf844"))
 
         self.ser_smooth = QLineSeries()
-        self.ser_smooth.setName("Smoothed Intensity")
+        self.ser_smooth.setName("Smoothed")
         self.ser_smooth.setPen(QPen(QColor(ACCENT_ORANGE), 2.5))
 
         self.ser_fresnel = QLineSeries()
-        self.ser_fresnel.setName("Fresnel Model R(i)")
+        self.ser_fresnel.setName("Fresnel R(i)")
         f_pen = QPen(QColor(ACCENT_GREEN), 1.8, Qt.PenStyle.DashLine)
         self.ser_fresnel.setPen(f_pen)
 
         self.ser_ic_line = QLineSeries()
-        self.ser_ic_line.setName("Critical Knee i_c")
+        self.ser_ic_line.setName("Knee i_c")
         self.ser_ic_line.setPen(QPen(QColor(ACCENT_RED), 2.0, Qt.PenStyle.DotLine))
 
         self.ser_live_dot = QScatterSeries()
-        self.ser_live_dot.setName("Live Prism")
+        self.ser_live_dot.setName("Live")
         self.ser_live_dot.setMarkerSize(10.0)
         self.ser_live_dot.setColor(QColor("#facc15"))
         self.ser_live_dot.setBorderColor(QColor("#ffffff"))

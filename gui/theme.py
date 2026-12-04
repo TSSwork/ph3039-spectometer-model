@@ -240,7 +240,7 @@ QSlider::handle:horizontal {{
     border-radius: 7px;
 }}
 
-QScrollArea {{
+QScrollArea, QWidget#SidebarScrollContent {{
     border: none;
     background: transparent;
 }}

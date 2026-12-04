@@ -73,6 +73,22 @@ All optical components mount to **one unified flat baseplate** so the Laser, Pri
 
 ---
 
+## Desktop Live-Graphing GUI (PySide6 / Qt6)
+
+Real-time acquisition and analysis app for `arduino/04_spectrometer_full/04_spectrometer_full.ino` (115200 baud CSV stream on a dedicated `QThread`, live `QtCharts` graphing, Snell & TIR solvers, and CSV/PNG export):
+
+```bash
+python3 run_gui.py                  # Open GUI and connect to /dev/ttyACM0
+python3 run_gui.py --port /dev/ttyACM0
+python3 run_gui.py --demo           # Virtual BK7 (n=1.515) demo mode without hardware
+```
+
+- **Left Sidebar:** Live health & raw stream for both `AS5600` encoders (`A0/A3`, `A4/A5`), both `BPW34` photodiodes (`A1`, `A2`), laser modes (`a`/`1`/`0`), buzzer (`b`), zero (`z`), sign flips (`r`/`f`), and parallax correction toggle (`R = 96 mm`, `s = 40 mm`).
+- **Experiment 17 Tab:** Live arm slit peak-finder (`A1` vs arm angle), live deviation `d` vs `i` Snell nonlinear fit (`D_min`, `i_m`, `n_17 ± Δn`), interactive Table 17.1 with target checklist, and CSV/PNG export.
+- **Experiment 18 Tab:** Live Sensor R (`A2`, A4 diffuser) intensity vs `i`, Fresnel reflectance overlay, `-dI/di` TIR knee edge detector (plus manual `i_c` cursor override), exact `c`, `OSR = 2c`, `n_18 ± Δn`, Exp 17 cross-check, binned table, and CSV/PNG export.
+
+---
+
 ## Regenerating the Parametric CAD & 3D Viewer
 
 Requires Python 3.10–3.12 with `build123d`, `trimesh`, and `numpy`:

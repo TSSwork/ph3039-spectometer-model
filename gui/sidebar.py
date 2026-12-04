@@ -68,7 +68,7 @@ class ComponentStatusSidebar(QFrame):
         scroll.setWidgetResizable(True)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         inner = QWidget()
-        inner.setStyleSheet("background: transparent;")
+        inner.setObjectName("SidebarScrollContent")
         lay = QVBoxLayout(inner)
         lay.setContentsMargins(0, 0, 2, 0)
         lay.setSpacing(8)
@@ -222,7 +222,7 @@ class ComponentStatusSidebar(QFrame):
         self.btn_l_auto.setChecked(True)
         k_lay.addLayout(laser_row)
 
-        self.btn_zero = QPushButton("Zero Prism & Arm (z)")
+        self.btn_zero = QPushButton("Zero Prism && Arm (z)")
         self.btn_zero.setObjectName("PrimaryBtn")
         self.btn_zero.clicked.connect(lambda: self.command_requested.emit("z"))
         k_lay.addWidget(self.btn_zero)
