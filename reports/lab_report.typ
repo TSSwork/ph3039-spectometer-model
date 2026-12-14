@@ -42,15 +42,14 @@
   columns: (1fr, 1fr),
   row-gutter: 0.32em,
   [#text(fill: rgb("#6b7280"))[Course:] PH 3039 — Data Acquisition],
-  [#text(fill: rgb("#6b7280"))[Student:] M.W.T.S. Sampath],
+  [#text(fill: rgb("#6b7280"))[Name:] M.W.T.S. Sampath],
   [#text(fill: rgb("#6b7280"))[Index:] s17278],
-  [#text(fill: rgb("#6b7280"))[Partners:] Kenura Gunarathna, Kaveesha],
 )
 #v(0.3em)
 #line(length: 100%, stroke: 0.6pt + rgb("#d1d5db"))
 
 #heading(numbering: none, level: 1)[Abstract]
-A 3D-printed manual mini-spectrometer on an Arduino Uno was built to digitise the equilateral glass prism practicals (Experiments 17 and 18). Dual-I2C AS5600 magnetic encoders measured prism incidence $i$ and detector arm angle $phi$, while two BPW34 photodiodes with an LM358 amplifier sampled the transmitted beam (A1) and base-face reflection on a paper diffuser (A2) under a 650 nm laser switched at 9.3 Hz. After correcting the unflipped arm encoder sign, the cleanest full sweep (Run 2) fits Snell's law with $R^2 = 0.976$ and RMSE $0.61 degree$, giving $D_"min" = 36.73 degree plus.minus 0.17 degree$ and $n = 1.495 plus.minus 0.002$. Across Runs 2 to 4 the trough repeats at $37.45 degree plus.minus 1.54 degree$, giving $n = 1.503 plus.minus 0.036$ ($k = 2$), consistent with crown glass ($n approx 1.515$). In Experiment 18, Sensor R stayed pinned at the LM358 upper rail ($"net"_2 = -135$), preventing a direct critical-angle reading from A2.
+A 3D-printed manual mini-spectrometer on an Arduino Uno was built to digitise the equilateral glass prism practicals (Experiments 17 and 18). Dual-I2C AS5600 magnetic encoders measured prism incidence $i$ and detector arm angle $phi$, while two BPW34 photodiodes with an LM358 amplifier sampled the transmitted beam (A1) and base-face reflection on a paper diffuser (A2) under a switched 650 nm laser for ambient subtraction. Four minimum-deviation runs and five critical-angle sweeps were logged through a Python PySide6 desktop app and analysed offline against Snell's law, finite-radius arm parallax, and Fresnel total internal reflection. The report evaluates the angular repeatability, dominant error sources, and practical limitations of the low-cost sensor chain.
 
 = Introduction & Theory
 Standard pin-and-protractor prism practicals are slow and limited to roughly $0.5 degree$ precision. Digitising the prism and detector angles with magnetic encoders allows full deviation curves to be recorded and fitted directly on a PC.
