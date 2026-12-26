@@ -415,7 +415,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       hwPrism.add(edges);
     }
 
-    // 2. DUAL Stacked 608ZZ Steel Bearings (2x 8x22x7 mm at Z = 1..15 mm -> zero prism table wobble!)
+    // 2. DUAL Stacked 608ZZ Steel Bearings (2x 8x22x7 mm at Z = 1..15 mm -> explode vertically out of collar!)
+    let bearingBottomMesh, bearingTopMesh;
     {
       const outer = new THREE.Shape();
       outer.absarc(0, 0, 11, 0, Math.PI * 2, false);
@@ -424,10 +425,34 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       outer.holes.push(hole);
       const bGeom = new THREE.ExtrudeGeometry(outer, { depth: 6.8, bevelEnabled: false });
       const bMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.25 });
-      const b1 = new THREE.Mesh(bGeom, bMat); b1.position.z = 1.0;
-      const b2 = new THREE.Mesh(bGeom, bMat); b2.position.z = 8.0;
-      hwFixed.add(b1, b2);
+      bearingBottomMesh = new THREE.Mesh(bGeom, bMat); bearingBottomMesh.position.z = 1.0;
+      bearingTopMesh = new THREE.Mesh(bGeom, bMat); bearingTopMesh.position.z = 8.0;
+      hwFixed.add(bearingBottomMesh, bearingTopMesh);
     }
+
+    // 2b. V2 Stainless M3 Fasteners (Prism Table M3x25 + Side Nut; Arm Pinion M3x12 + Side Nut)
+    function makeM3Bolt(lenMm) {
+      const g = new THREE.Group();
+      const m = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.18 });
+      const hd = new THREE.CylinderGeometry(2.75, 2.75, 2.8, 18); hd.rotateX(Math.PI / 2);
+      const hdMesh = new THREE.Mesh(hd, m); hdMesh.position.z = 1.4;
+      const sk = new THREE.CylinderGeometry(1.5, 1.5, lenMm, 14); sk.rotateX(Math.PI / 2);
+      const skMesh = new THREE.Mesh(sk, m); skMesh.position.z = -lenMm / 2.0;
+      g.add(hdMesh, skMesh);
+      return g;
+    }
+    function makeM3HexNut() {
+      const m = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.85, roughness: 0.22 }); // brass/gold highlight so nut stands out!
+      const ng = new THREE.CylinderGeometry(3.18, 3.18, 2.4, 6); ng.rotateX(Math.PI / 2);
+      return new THREE.Mesh(ng, m);
+    }
+    const prismBoltMesh = makeM3Bolt(25.0);
+    prismBoltMesh.position.set(0, 0, 18.7);
+    hwPrism.add(prismBoltMesh);
+
+    const prismNutMesh = makeM3HexNut();
+    prismNutMesh.position.set(0, 0, -5.2);
+    hwPrism.add(prismNutMesh);
 
     // 3. 28BYJ-48 Stepper Motor dropping into top opening (ears rest on Z = stepper_seat_z = +5 mm!)
     const stepperHwGroup = new THREE.Group();
@@ -528,23 +553,33 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     mag1.position.set(0, 0, zMagCtr);
     hwPrism.add(mag1);
 
-    // Magnet #2 inside bottom of hex-nut glue-in cap 08b (rotates 3:1 WITH armPinionPivot at 1.4 mm above spaced AS5600 #2!)
+    // Magnet #2 + M3x12 Bolt + Side Hex Nut (rotates 3:1 WITH armPinionPivot!)
     const hwArmPinion = new THREE.Group();
     armPinionPivot.add(hwArmPinion);
     const mag2 = makeDiametricMagnet();
     mag2.position.set(0, 0, zPinionMagCtr);
     hwArmPinion.add(mag2);
 
-    // Stationary White AS5600 #1 (center, flush) and AS5600 #2 (under arm pinion, spaced down 2.0 mm by Part 8c!)
+    const pinionBoltMesh = makeM3Bolt(12.0);
+    pinionBoltMesh.position.set(0, 0, 3.4);
+    hwArmPinion.add(pinionBoltMesh);
+
+    const pinionNutMesh = makeM3HexNut();
+    pinionNutMesh.position.set(0, 0, -6.9);
+    hwArmPinion.add(pinionNutMesh);
+
+    // Stationary White AS5600 #1 (center) and AS5600 #2 (under arm pinion) — explode down WITH their cradles!
+    const as5600PcbGroups = [];
     [ [0, 0, 0, 0], [M.enc_shaft[0], M.enc_shaft[1], Math.PI / 2, -as2Drop] ].forEach(([x, y, rz, dz]) => {
       const grp = new THREE.Group();
       grp.position.set(x, y, dz);
+      grp.userData = { baseZ: dz };
       grp.rotation.z = rz;
       // White 23.2 x 22.7 mm AS5600 PCB
       const pcb = new THREE.Mesh(new THREE.BoxGeometry(23.2, 22.7, 1.6), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.45 }));
       pcb.position.z = zPcbCtr;
       grp.add(pcb);
-      // Black square AS5600 SOIC-8 Hall IC chip on TOP face (2.0 mm below red/blue diametric magnet!)
+      // Black square AS5600 SOIC-8 Hall IC chip on TOP face (1.75 mm below red/blue diametric magnet!)
       const chip = new THREE.Mesh(new THREE.BoxGeometry(5.0, 5.0, 1.2), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.3 }));
       chip.position.z = zChipCtr;
       grp.add(chip);
@@ -563,6 +598,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
       });
       hwFixed.add(grp);
+      as5600PcbGroups.push(grp);
     });
 
     // 5. KY-008 Brass Laser Head + Black 15x24 mm Carrier PCB + Yellow Driver Board + White Pinhole Card
@@ -877,15 +913,31 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       armPinionPivot.rotation.z = +state.armDeg * DEG * 3.0; // counter-rotates 3:1!
       if (wiringBench.visible) updateDynamicWires(iRad, state.armDeg * DEG);
 
-      // Exploded view offsets
+      // Exploded view offsets (clean vertical stack showing bearings, bolts, side-insert hex nuts & magnets!)
       const ex = state.explode / 100.0;
       partEntries.forEach(({ spec, mesh }) => {
         const [exX, exY, exZ] = spec.explode;
         mesh.position.set(exX * ex, exY * ex, exZ * ex);
       });
-      hwPrism.position.set(0, 0, 36 * ex);
-      mag1.position.set(0, 0, zMagCtr - 24 * ex); // stays tucked inside 02b_center_shaft_pin (+12*ex net!)
-      hwArmPinion.position.set(-16 * ex, -20 * ex, -18 * ex); // stays tucked inside 08b_pinion_bottom_shaft!
+      // Center prism stack: Glass Prism (+78) -> M3x25 Bolt (+62) -> 02 Table (+42) -> Top 608ZZ (+25) -> Bot 608ZZ (+12) -> Base (0) -> 02b Shaft (-26) -> Side Nut (+14X,-26Z) -> Mag #1 (-38) -> AS5600 #1 (-54)
+      hwPrism.position.set(0, 0, 78 * ex);
+      prismBoltMesh.position.set(0, 0, 18.7 + (62 - 78) * ex);
+      prismNutMesh.position.set(14 * ex, 0, -5.2 + (-26 - 78) * ex);
+      mag1.position.set(0, 0, zMagCtr + (-38 - 78) * ex);
+
+      // Dual 608ZZ bearings explode clearly UP out of the stationary center collar!
+      bearingBottomMesh.position.z = 1.0 + 12 * ex;
+      bearingTopMesh.position.z = 8.0 + 25 * ex;
+
+      // Both AS5600 PCBs explode DOWN together with their unified 09 cradles (-54 mm)!
+      as5600PcbGroups.forEach((grp) => { grp.position.z = grp.userData.baseZ - 54 * ex; });
+
+      // Arm pinion stack: M3x12 Bolt (+32) -> 08 Pinion (+16) -> Base (0) -> 08b Cap (-24) -> Side Nut (+14Y,-24Z) -> Mag #2 (-36)
+      hwArmPinion.position.set(-16 * ex, -20 * ex, 0);
+      pinionBoltMesh.position.set(0, 0, 3.4 + 32 * ex);
+      pinionNutMesh.position.set(0, 14 * ex, -6.9 - 24 * ex);
+      mag2.position.set(0, 0, zPinionMagCtr - 36 * ex);
+
       hwArm.position.set(18 * ex, -10 * ex, 10 * ex);
 
       // Update 3D laser beam segments at Z_BEAM

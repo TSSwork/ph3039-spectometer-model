@@ -100,8 +100,8 @@ ARM_Z0 = 0.5                       # Manual detector arm bottom (0.5 mm clearanc
 ARM_THICK = 6.0                    # Arm beam Z = 0.5 to 6.5 (8.9 mm clear under prism table!)
 ARM_SLIT_R = 96.0                  # Radius from prism axis to arm 1.2 mm slit
 
-TABLE_Z0 = 15.4                    # Prism table gear bottom (0.4 mm clear above collar; extra hub meat for M3 bolt!)
-TABLE_GEAR_H = 6.6                 # Table gear Z = 15.4 to 22.0
+TABLE_Z0 = 15.0                    # Prism table gear bottom (central Ø12.2 mm pad preloads top 608ZZ inner race; outer 0.65 mm relief ring clears collar!)
+TABLE_GEAR_H = 7.0                 # Table gear Z = 15.0 to 22.0
 TABLE_DECK_Z = TABLE_Z0 + TABLE_GEAR_H  # Z = 22.0 mm (prism rests here — unchanged!)
 Z_BEAM = TABLE_DECK_Z + 12.0       # Z = 34.0 mm — UNIVERSAL CO-PLANAR OPTICAL AXIS!
 
@@ -397,15 +397,23 @@ def build_02_prism_table_gear():
 
     part = gear + rim
 
-    # Central bolted anti-wobble hub (M3x25 screw from top clamps Table solidly onto 02b + 608ZZ bearings!):
-    # 1. Bottom Double-D anti-rotation socket (Z = 15.4 .. 17.2 mm, 1.8 mm deep)
-    key_cyl = Pos(0, 0, TABLE_Z0 + 0.9) * Cylinder((BEARING_ID + 0.15) / 2.0, 2.0)
-    key_flat = Pos(0, 0, TABLE_Z0 + 0.9) * Box(6.45, BEARING_ID + 2.0, 2.0)
+    # Central bolted anti-wobble hub (M3x25 screw from top preloads Table solidly onto dual 608ZZ inner races + 02b!):
+    # 0. Shallow 0.65 mm underside annular relief ring (R = 6.1 .. 15.0 mm, Z = 15.0..15.65)
+    #    Clears top 608ZZ outer race & stationary Ø28 collar while Ø12.2 mm center pad clamps ONLY the rotating inner race!
+    #    Both the center pad & outer gear teeth sit 100% flat at Z = 15.0 mm on the print bed -> ZERO supports!
+    relief_ring = (
+        Pos(0, 0, TABLE_Z0 + 0.30) * Cylinder(15.0, 0.70)
+        - Pos(0, 0, TABLE_Z0 + 0.30) * Cylinder(6.1, 1.0)
+    )
+    part -= relief_ring
+    # 1. Bottom Double-D anti-rotation socket (Z = 15.0 .. 16.8 mm, 1.8 mm deep)
+    key_cyl = Pos(0, 0, TABLE_Z0 + 0.85) * Cylinder((BEARING_ID + 0.15) / 2.0, 1.9)
+    key_flat = Pos(0, 0, TABLE_Z0 + 0.85) * Box(6.45, BEARING_ID + 2.0, 1.9)
     part -= (key_cyl & key_flat)
-    # 2. Central M3 screw through-bore (passes through 1.7 mm solid load shelf Z = 17.2 .. 18.9 mm)
+    # 2. Central M3 screw through-bore (passes through 1.9 mm solid load shelf Z = 16.8 .. 18.7 mm)
     part -= Pos(0, 0, TABLE_Z0 + TABLE_GEAR_H / 2.0) * Cylinder(M3_HOLE_D / 2.0, TABLE_GEAR_H + 2.0)
-    # 3. Flush top M3 screw-head counterbore (Z = 18.9 .. 22.0 mm, Ø6.4 mm -> sits 100% flush below glass prism!)
-    part -= Pos(0, 0, 18.9 + 3.4 / 2.0) * Cylinder(3.2, 3.4)
+    # 3. Flush top M3 screw-head counterbore (Z = 18.7 .. 22.0 mm, Ø6.4 mm -> sits 100% flush below glass prism!)
+    part -= Pos(0, 0, 18.7 + 3.6 / 2.0) * Cylinder(3.2, 3.6)
 
     # Two EXTERNAL M3 bolt holes beside Base BC (at dx = ±16.0 mm -> 4.0 mm outside diffuser box walls for screwdriver!)
     tx, ty = math.sqrt(3) / 2.0, 0.5
@@ -445,19 +453,20 @@ def build_02b_center_shaft_pin():
     # 2. Snug Ø7.85 mm bearing axle running through BOTH stacked 608ZZ bearings (Z = +1.0 .. +15.0 mm)
     axle_h = 14.0
     axle = Pos(0, 0, 1.0 + axle_h / 2.0) * Cylinder((BEARING_ID - 0.15) / 2.0, axle_h)
-    # 3. Top Double-D keyed stub locking into Prism Table (Z = 15.0 .. 17.2 mm, fits through Ø8 mm bearings!)
-    key_h = 2.2
+    # 3. Top Double-D keyed stub locking into Prism Table (Z = 15.0 .. 16.65 mm; 0.15 mm short of socket roof so bolt preloads bearings!)
+    key_h = 1.65
     key_stub = (
         Pos(0, 0, 15.0 + key_h / 2.0) * Cylinder((BEARING_ID - 0.15) / 2.0, key_h)
         & Pos(0, 0, 15.0 + key_h / 2.0) * Box(6.15, BEARING_ID + 2.0, key_h + 1.0)
     )
     part = cup + axle + key_stub
 
-    # Central M3x25 screw bore from top (Z = +17.2) down to tip relief (-6.8 mm, safely above magnet!)
-    part -= Pos(0, 0, 0.5 * (-6.8 + 17.5)) * Cylinder(M3_HOLE_D / 2.0, 17.5 - (-6.8))
-    # SIDE-INSERT M3 HEX NUT SLOT (6.15 mm wide x 3.2 mm tall, Z = -6.0 .. -2.8 mm, open on +X side!)
-    # M3x25 screw seated at Z=+18.9 reaches Z=-6.1 -> engages 100% of nut & stops 2.9 mm above magnet!
-    part -= Pos(2.8, 0.0, -4.4) * Box(12.0, M3_NUT_AF + 0.05, 3.2)
+    # Central M3x25 screw bore from top (Z = +16.65) down to tip relief (-7.8 mm, 1.95 mm safely above magnet!)
+    part -= Pos(0, 0, 0.5 * (-7.8 + 17.5)) * Cylinder(M3_HOLE_D / 2.0, 17.5 - (-7.8))
+    # SIDE-INSERT M3 HEX NUT SLOT (6.15 mm wide x 3.2 mm tall, Z = -7.2 .. -4.0 mm, open on +X side!)
+    # Sits 100% BELOW the baseplate (Z=-4.0) so you can see & insert the nut freely!
+    # M3x25 screw seated at Z=+18.7 reaches Z=-6.3 -> nut pulled up against Z=-4.0 roof engages ~96% full steel threads!
+    part -= Pos(2.8, 0.0, -5.6) * Box(12.0, M3_NUT_AF + 0.05, 3.2)
     # Bottom recess for Ø6x2.5 mm Diametric Magnet #1 (Z = -12.35 .. -9.75 mm, 2.6 mm deep)
     part -= Pos(0, 0, z_bot + 1.3) * Cylinder((MAGNET_D + 0.35) / 2.0, 2.8)
     # Small side release pry-notch at bottom rim so magnet can be recovered without damage!
@@ -876,23 +885,23 @@ def main():
         },
         {
             "id": "02_prism_table_gear",
-            "label": "Geared Prism Table (48T)",
+            "label": "Geared Prism Table (48T + M3 Bolt Hub)",
             "qty": 1,
             "color": "#0ea5e9",
             "group": "prism_table",
-            "explode": [0, 0, 26],
-            "notes": "Ø100 mm geared deck (3:1 w/ stepper) + 40 mm prism pocket. Print flat, 0 supports.",
+            "explode": [0, 0, 42],
+            "notes": "V2 Ø100 mm geared deck w/ flush top M3x25 counterbore, inner-race clamp pad & bottom Double-D socket. Prints flat, 0 supports.",
             "shape": build_02_prism_table_gear(),
             "print_rot": (0, 0, 0),
         },
         {
             "id": "02b_center_shaft_pin",
-            "label": "8mm Shaft Pin + Magnet #1",
+            "label": "Bolted Shaft Pin + Side M3 Nut + Magnet #1",
             "qty": 1,
             "color": "#64748b",
             "group": "prism_table",
-            "explode": [0, 0, 12],
-            "notes": "Press-fits into 608ZZ bearing & table; holds Ø6x2.5 mm magnet over AS5600 #1.",
+            "explode": [0, 0, -26],
+            "notes": "V2 slides UP from underneath through dual 608ZZ; open side M3 hex nut slot (Z=-7.2..-4.0, below base) clamps table w/ 1x M3x25 bolt -> 0 wobble, 0 glue!",
             "shape": build_02b_center_shaft_pin(),
             "print_rot": (0, 0, 0),
         },
@@ -902,7 +911,7 @@ def main():
             "qty": 1,
             "color": "#f59e0b",
             "group": "prism_table",
-            "explode": [14, -22, 46],
+            "explode": [14, -22, 62],
             "notes": "Bolts to prism table at fixed 2.0 mm air gap (centered 27 mm from vertex B). Holds 1x BPW34.",
             "shape": build_03_sensor_r_diffuser_box(),
             "print_rot": (0, 0, 150),
@@ -968,7 +977,7 @@ def main():
             "qty": 1,
             "color": "#f472b6",
             "group": "arm_pinion",
-            "explode": [-16, -20, -18],
+            "explode": [-16, -20, -24],
             "notes": "V2 screw-on hex cap with side-insert M3 hex nut slot + removable magnet pocket (M3x12 from top -> 0 glue, 100% removable!).",
             "shape": build_08b_pinion_retention_cap(),
             "print_rot": (0, 0, 0),
@@ -979,7 +988,7 @@ def main():
             "qty": 2,
             "color": "#6366f1",
             "group": "fixed",
-            "explode": [0, 0, -24],
+            "explode": [0, 0, -54],
             "notes": "V2 unified 14.9 mm cradle (print 2x identical, 0 spacers!) with easy side-insert M3 hex nut slots & 1.75 mm magnet gap.",
             "shape": build_09_as5600_cradle(0.0, 0.0, 0.0),
             "print_rot": (0, 0, 0),
