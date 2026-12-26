@@ -1,15 +1,27 @@
-# Python virtual environment & caches
-.venv_cad/
+# Python virtual environments & bytecode
 .venv/
+.venv_cad/
 __pycache__/
 *.pyc
 *.pyo
 
-# Local agent skill clones (third-party repos)
+# Local agent skill clones
 .agents/
 
-# Temporary CAD / OS files
+# Raw lab captures, source photos/videos, and unmixed voiceover tracks
+data/
+images and videos source/
+video/assets/ElevenLabs_*.mp3
+video/assets/sfx.m4a
+video/*.mp4
+*.wav
+
+# Compiled personal lab report PDFs (regenerable from reports/*.typ)
+reports/lab_report.pdf
+reports/report_guide.pdf
+
+# Temporary CAD, archive & OS files
 cad/_tmp_mesh.stl
+*.zip
 .DS_Store
 Thumbs.db
-*.zip
