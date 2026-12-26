@@ -18,8 +18,8 @@ Files (all pre-oriented flat at Z=0, fit any >= 220x220 mm printer bed):
    - Brim: OFF (no brim on gear teeth!)
    - Supports: OFF
 
-3. plate3_mounts_cradles_feet_shaft_topopt.stl (14 pieces: mounts, 2x cradles, 4x feet, 1x center shaft pin, 1x hex-nut pinion cap, 2x 2.5mm AS5600 #2 spacers)
+3. plate3_mounts_cradles_feet_shaft_topopt.stl (12 pieces: KY-008 laser mount, slit head, Sensor R box, stepper cradle, 2x unified AS5600 cradles, 4x feet, 1x bolted center shaft pin, 1x screw-on pinion cap — zero spacers, zero glue!)
    - Layer height: 0.20 mm
-   - Walls: 3 walls (gives solid strength on the small center shaft pin & feet)
-   - Brim: 5 mm outer brim ON (anchors the tall narrow center shaft pin; easy to peel off flat edges)
+   - Walls: 3 walls (4 walls recommended if printing 02b_center_shaft_pin individually)
+   - Brim: 5 mm outer brim ON (anchors the tall center shaft pin; easy to peel off flat edges)
    - Supports: OFF

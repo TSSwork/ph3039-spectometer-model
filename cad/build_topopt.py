@@ -440,7 +440,7 @@ def _build_clean_01_baseplate_blank():
 
     # Exact functional cutouts (identical to build_spectrometer.py!)
     part -= Pos(0, 0, 1.0 + (2.0 * bs.BEARING_H + 1.0) / 2.0) * Cylinder((bs.BEARING_OD + bs.CLEARANCE_PRESS * 2) / 2.0, 2.0 * bs.BEARING_H + 1.0)
-    part -= Pos(0, 0, -1.5) * Cylinder(6.25, 10.0)
+    part -= Pos(0, 0, -1.5) * Cylinder(6.6, 10.0)
     part -= Pos(bs.STEPPER_BODY_X, bs.STEPPER_BODY_Y, 0.0) * Cylinder((bs.STEPPER_BODY_D + 0.8) / 2.0, 20.0)
     wire_nx = bs.STEPPER_BODY_X + 14.0 * math.cos(math.radians(bs.STEPPER_ANGLE_DEG))
     wire_ny = bs.STEPPER_BODY_Y + 14.0 * math.sin(math.radians(bs.STEPPER_ANGLE_DEG))
@@ -460,7 +460,7 @@ def _build_clean_01_baseplate_blank():
             hy = cy + (dy if cx == 0.0 else 0.0)
             part -= Pos(hx, hy, -bs.BASE_THICK / 2.0) * Cylinder(bs.M3_HOLE_D / 2.0, bs.BASE_THICK + 2.0)
 
-    for dy in (-13.0, 13.0):
+    for dy in (-16.5, 16.5):
         part -= Pos(bs.LASER_X, dy, -bs.BASE_THICK / 2.0) * Cylinder(bs.M3_HOLE_D / 2.0, bs.BASE_THICK + 2.0)
 
     part -= Pos(bs.LASER_X - 10.5, 0.0, -bs.BASE_THICK / 2.0) * Box(7.0, 9.0, bs.BASE_THICK + 2.0)
@@ -492,9 +492,12 @@ def _build_clean_02_prism_table_blank():
 
     part = gear + rim
 
-    key_cyl = Pos(0, 0, bs.TABLE_Z0 + bs.TABLE_GEAR_H / 2.0) * Cylinder((bs.BEARING_ID + 0.25) / 2.0, bs.TABLE_GEAR_H + 2.0)
-    key_flat = Pos(0, 0, bs.TABLE_Z0 + bs.TABLE_GEAR_H / 2.0) * Box(6.2, bs.BEARING_ID + 2.0, bs.TABLE_GEAR_H + 2.0)
+    # V2 Central bolted anti-wobble hub (matches build_02_prism_table_gear!)
+    key_cyl = Pos(0, 0, bs.TABLE_Z0 + 0.9) * Cylinder((bs.BEARING_ID + 0.15) / 2.0, 2.0)
+    key_flat = Pos(0, 0, bs.TABLE_Z0 + 0.9) * Box(6.45, bs.BEARING_ID + 2.0, 2.0)
     part -= (key_cyl & key_flat)
+    part -= Pos(0, 0, bs.TABLE_Z0 + bs.TABLE_GEAR_H / 2.0) * Cylinder(bs.M3_HOLE_D / 2.0, bs.TABLE_GEAR_H + 2.0)
+    part -= Pos(0, 0, 18.9 + 3.4 / 2.0) * Cylinder(3.2, 3.4)
 
     tx, ty = math.sqrt(3) / 2.0, 0.5
     nx, ny = 0.5, -math.sqrt(3) / 2.0
@@ -540,8 +543,8 @@ def build_topopt_01_baseplate():
     solid |= (np.hypot(XX - bs.STEPPER_BODY_X, YY - bs.STEPPER_BODY_Y) <= 24.0)
     # 3. AS5600 #2 arm encoder cradle & ears (X = ENC_SHAFT_X ± 18.5)
     solid |= ((np.abs(XX - bs.ENC_SHAFT_X) <= 24.5) & (np.abs(YY - bs.ENC_SHAFT_Y) <= 14.5))
-    # 4. Fixed laser mount block + M3 holes (Y = ±13) + wire slot
-    solid |= ((XX <= -60.0) & (np.abs(YY) <= 19.5))
+    # 4. Fixed laser mount block + widened M3 holes (Y = ±16.5) + wire slot
+    solid |= ((XX <= -60.0) & (np.abs(YY) <= 23.0))
     # 5. Rear-left cable exit & zip-tie strain-relief zone
     solid |= ((XX <= -68.0) & (YY >= 16.0) & (YY <= 44.0))
     # 6. 4 corner feet pads (R = 12 mm around each M3 foot hole)
@@ -684,11 +687,11 @@ def build_topopt_06_slit_head():
 
 
 def build_topopt_07_laser_mount():
-    """Lightweight lower pillar of Part 07 (below Z = 28 mm laser cradle) with 55 deg diamond trusses."""
+    """Lightweight lower pillar of Part 07 (cleanly below Z = 28.0 mm KY-008 PCB shelf) with 55 deg diamond trusses."""
     part = bs.build_07_laser_mount_block()
     for cx in (bs.LASER_X - 4.6, bs.LASER_X + 4.6):
-        diam = [(cx, 0, 8.0), (cx + 3.8, 0, 17.5), (cx, 0, 27.0), (cx - 3.8, 0, 17.5)]
-        part -= Pos(0, -10.0, 0) * extrude(make_face(Wire.make_polygon(diam)), dir=(0, 1, 0), amount=20.0)
+        diam = [(cx, 0, 8.0), (cx + 3.8, 0, 16.5), (cx, 0, 25.0), (cx - 3.8, 0, 16.5)]
+        part -= Pos(0, -14.0, 0) * extrude(make_face(Wire.make_polygon(diam)), dir=(0, 1, 0), amount=28.0)
     return part, {"voids": 2, "compliance_ratio": 1.0}
 
 
@@ -722,7 +725,6 @@ def main():
         ("04_stepper_pinion", 1),
         ("08_arm_encoder_pinion", 1),
         ("08b_pinion_retention_cap", 1),
-        ("08c_as5600_cradle_spacer", 2),
         ("09_as5600_cradle", 2),
         ("10_base_foot", 4),
         ("11_stepper_under_cradle", 1),
@@ -784,7 +786,7 @@ def main():
         })
 
     tot_saved = (1.0 - tot_opt / tot_orig) * 100.0
-    print(f"\nTOTAL KIT VOLUME (all 16 pieces): {tot_orig:.1f} -> {tot_opt:.1f} cm3 (-{tot_saved:.1f}%)")
+    print(f"\nTOTAL KIT VOLUME (all 17 pieces): {tot_orig:.1f} -> {tot_opt:.1f} cm3 (-{tot_saved:.1f}%)")
     print(f"Est. PLA mass at 15% infill: ~{tot_opt * 0.52 * 1.24:.0f} g (fits Ender-6 & Anet A8, 0 supports)")
 
     with open(TOPOPT_DIR / "topopt_report.json", "w") as f:

@@ -2,7 +2,7 @@
 """
 Builds 3 ready-to-slice Creality Ender-6 (250 x 250 mm) .3mf build plates from
 cad/stl_topopt/ with:
-  - Standard 3MF 1.2.3 mm-scale geometry (all 16 pieces pre-placed, flat at Z=0,
+  - Standard 3MF 1.2.3 mm-scale geometry (all 17 pieces pre-placed, flat at Z=0,
     including 2x AS5600 cradles and 4x corner feet, zero overlap, >= 12 mm margins).
   - Embedded OrcaSlicer Metadata/model_settings.config per-object overrides
     (15% gyroid infill, optimal wall loops, Monotonic top/bottom surfaces,
@@ -245,7 +245,6 @@ def main():
         "07_laser_mount_block": {**common_std, "wall_loops": "2", "top_shell_layers": "3", "bottom_shell_layers": "3", "brim_type": "no_brim"},
         "08_arm_encoder_pinion": {**common_std, "wall_loops": "3", "top_shell_layers": "4", "bottom_shell_layers": "4", "brim_type": "no_brim"},
         "08b_pinion_retention_cap": {**common_std, "wall_loops": "4", "top_shell_layers": "4", "bottom_shell_layers": "4", "brim_type": "no_brim"},
-        "08c_as5600_cradle_spacer": {**common_std, "wall_loops": "4", "top_shell_layers": "4", "bottom_shell_layers": "4", "brim_type": "no_brim"},
         "09_as5600_cradle": {**common_std, "wall_loops": "2", "top_shell_layers": "3", "bottom_shell_layers": "3", "brim_type": "no_brim"},
         "10_base_foot": {**common_std, "wall_loops": "3", "top_shell_layers": "3", "bottom_shell_layers": "3", "brim_type": "no_brim"},
         "11_stepper_under_cradle": {**common_std, "wall_loops": "3", "top_shell_layers": "3", "bottom_shell_layers": "3", "brim_type": "no_brim"},
@@ -284,8 +283,6 @@ def main():
         {"stl": "10_base_foot.stl", "name": "10_base_foot_4", "x": 166.0, "y": 62.0, "rot_z_deg": 0.0, "overrides": part_overrides["10_base_foot"]},
         {"stl": "02b_center_shaft_pin.stl", "name": "02b_center_shaft_pin", "x": 200.0, "y": 62.0, "rot_z_deg": 0.0, "overrides": part_overrides["02b_center_shaft_pin"]},
         {"stl": "08b_pinion_retention_cap.stl", "name": "08b_pinion_retention_cap", "x": 220.0, "y": 185.0, "rot_z_deg": 0.0, "overrides": part_overrides["08b_pinion_retention_cap"]},
-        {"stl": "08c_as5600_cradle_spacer.stl", "name": "08c_as5600_cradle_spacer_1", "x": 222.0, "y": 140.0, "rot_z_deg": 0.0, "overrides": part_overrides["08c_as5600_cradle_spacer"]},
-        {"stl": "08c_as5600_cradle_spacer.stl", "name": "08c_as5600_cradle_spacer_2", "x": 222.0, "y": 115.0, "rot_z_deg": 0.0, "overrides": part_overrides["08c_as5600_cradle_spacer"]},
     ]
 
     print("\nGrouped .3mf plates (cad/3mf_ender6/group/):")
@@ -299,16 +296,7 @@ def main():
     build_group_stl(GROUP_STL_DIR / "plate2_gears_and_arm_topopt.stl", plate2)
     build_group_stl(GROUP_STL_DIR / "plate3_mounts_cradles_feet_shaft_topopt.stl", plate3)
 
-    # Standalone 3-piece upgrade patch STL (1x hex-nut cap + 2x 2.5mm AS5600 #2 spacers) for already-printed kits!
-    patch_3 = [
-        {"stl": "08b_pinion_retention_cap.stl", "name": "08b_pinion_retention_cap", "x": 110.0, "y": 125.0, "rot_z_deg": 0.0, "overrides": part_overrides["08b_pinion_retention_cap"]},
-        {"stl": "08c_as5600_cradle_spacer.stl", "name": "08c_as5600_cradle_spacer_1", "x": 130.0, "y": 125.0, "rot_z_deg": 0.0, "overrides": part_overrides["08c_as5600_cradle_spacer"]},
-        {"stl": "08c_as5600_cradle_spacer.stl", "name": "08c_as5600_cradle_spacer_2", "x": 146.0, "y": 125.0, "rot_z_deg": 0.0, "overrides": part_overrides["08c_as5600_cradle_spacer"]},
-    ]
-    build_group_stl(GROUP_STL_DIR / "patch_pinion_cap_and_2x_spacers.stl", patch_3)
-    build_3mf_plate(group_dir / "patch_pinion_cap_and_2x_spacers.3mf", "Patch - Pinion Hex Cap & 2x Spacers", patch_3)
-
-    print("\nAll individual .3mf + grouped .3mf + grouped .stl + 3-piece patch files verified (zero collisions, 0 supports).")
+    print("\nAll V2 individual .3mf + grouped .3mf + grouped .stl files verified (zero collisions, 0 supports).")
 
 
 if __name__ == "__main__":

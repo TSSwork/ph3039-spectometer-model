@@ -517,11 +517,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       return mg;
     }
 
-    const zMagCtr = (M.z_magnet_bot ?? -4.2) + 1.25;
-    const zPinionMagCtr = (M.z_pinion_mag_bot ?? -6.8) + 1.25;
-    const as2Drop = M.as5600_2_spacer_h ?? 2.0;
-    const zPcbCtr = -(M.base_thick ?? 4.0) - 4.2;
-    const zChipCtr = (M.z_ic_top ?? -6.2) - 0.6;
+    const zMagCtr = (M.z_magnet_bot ?? -12.35) + 1.25;
+    const zPinionMagCtr = (M.z_pinion_mag_bot ?? -12.35) + 1.25;
+    const as2Drop = M.as5600_2_spacer_h ?? 0.0;
+    const zChipCtr = (M.z_ic_top ?? -14.1) - 0.6;
+    const zPcbCtr = zChipCtr - 1.4;
 
     // Magnet #1 inside bottom of center shaft pin (rotates WITH prismTablePivot at exact 2.0 mm above AS5600 #1!)
     const mag1 = makeDiametricMagnet();
@@ -565,15 +565,25 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       hwFixed.add(grp);
     });
 
-    // 5. KY-008 Brass Laser Head + White Pinhole Card
+    // 5. KY-008 Brass Laser Head + Black 15x24 mm Carrier PCB + Yellow Driver Board + White Pinhole Card
     {
-      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(3.25, 3.25, 16, 20), new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.8, roughness: 0.25 }));
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(3.25, 3.25, 13, 20), new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.8, roughness: 0.25 }));
       barrel.rotation.z = Math.PI / 2;
-      barrel.position.set(M.laser_x + 2, 0, M.z_beam);
+      barrel.position.set(M.laser_x + 4.0, 0, M.z_beam);
       hwFixed.add(barrel);
 
+      // Vertical yellow/tan rectangular driver circuit right behind brass barrel
+      const drv = new THREE.Mesh(new THREE.BoxGeometry(2.0, 8.0, 8.5), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.5 }));
+      drv.position.set(M.laser_x - 3.2, 0, M.z_beam + 0.5);
+      hwFixed.add(drv);
+
+      // Black 15 x 22 mm KY-008 carrier PCB resting cleanly inside the V2 16.2 mm wide rear bay!
+      const pcb = new THREE.Mesh(new THREE.BoxGeometry(20.0, 15.0, 1.6), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.45 }));
+      pcb.position.set(M.laser_x - 8.5, 0, M.z_beam - 4.6);
+      hwFixed.add(pcb);
+
       const card = new THREE.Mesh(new THREE.BoxGeometry(1.0, 14, 14), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.9 }));
-      card.position.set(M.laser_x + 8.0, 0, M.z_beam);
+      card.position.set(M.laser_x + 10.2, 0, M.z_beam);
       hwFixed.add(card);
     }
 

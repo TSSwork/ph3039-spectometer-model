@@ -45,9 +45,9 @@ BED_MARGIN = 10.0                  # keep 10 mm free from bed edges
 CLEARANCE_SLIDE = 0.35             # mm radial clearance for hand-rotating parts
 CLEARANCE_PRESS = 0.15             # mm clearance for snug bearing/shaft fit
 GEAR_BACKLASH_CENTER = 0.35        # mm extra center distance for smooth FDM gears
-M3_HOLE_D = 3.4                    # mm clearance hole for M3 bolt (Duino.lk ACS4061 / CNC4789)
-M3_NUT_AF = 5.75                   # mm across flats for captive M3 hex nut (5.5 mm nominal + 0.25)
-M3_NUT_H = 2.7                     # mm nut pocket depth
+M3_HOLE_D = 3.5                    # mm clearance hole for M3 bolt (easy FDM drop-through)
+M3_NUT_AF = 6.10                   # mm across flats for easy finger-fit M3 hex nut (5.5 nominal + 0.60)
+M3_NUT_H = 3.0                     # mm nut pocket depth (2.4 nominal + 0.60)
 
 # --- Real-World Sourced Component Dimensions ---
 # 608ZZ Deep Groove Ball Bearing (Tronic.lk: 8x22x7 mm)
@@ -86,22 +86,23 @@ PRISM_H_REF = 30.0                 # reference glass height for 3D viewer
 
 # --- Single-Base Optical Stack (Z = 0 is top deck of unified baseplate) ---
 BASE_THICK = 4.0                   # Lightweight 4 mm floor: Z = -4.0 to 0.0 (saves 20% plastic!)
-FOOT_H = 25.0                      # Corner feet (Z=-4..-29) -> 20 mm clear below AS5600 PCB for straight female DuPont plugs!
+FOOT_H = 30.0                      # Corner feet (Z=-4..-34) -> 15.1 mm clear below unified AS5600 cradles for DuPont plugs!
 STEPPER_SEAT_Z = 5.0               # Raised drop-in motor flange seat on top of baseplate (Z=0..5 mm)
 COLLAR_OD = 28.0                   # Stationary arm pivot collar OD
-COLLAR_H = 15.0                    # Z = 0.0 to 15.0 (holds 608ZZ at Z = 8.0..15.0)
-Z_IC_TOP = -(BASE_THICK + 2.2)     # -6.2 mm: black AS5600 #1 chip top inside flush under-base cradle
-Z_MAGNET_BOT = Z_IC_TOP + 2.0      # -4.2 mm: exact 2.0 mm air gap above AS5600 #1 chip (center shaft)
-AS5600_2_SPACER_H = 2.5            # 2.5 mm M3 spacers under already-printed AS5600 #2 cradle -> IC top at -8.7 mm!
-Z_PINION_MAG_BOT = -7.4            # -7.4 mm: bottom of hex-nut cap (1.3 mm optimal air gap above AS5600 #2 IC!)
+COLLAR_H = 15.0                    # Z = 0.0 to 15.0 (holds dual 608ZZ at Z = 1.0..15.0)
+AS5600_CRADLE_H = 14.9             # Unified cradle depth (Z=-4.0..-18.9) for BOTH encoders — ZERO loose spacers!
+Z_IC_TOP = -(BASE_THICK + AS5600_CRADLE_H - 4.8)  # -14.1 mm: AS5600 IC chip top (2.0 floor + 1.6 PCB + 1.2 IC = 4.8)
+Z_MAGNET_BOT = -12.35              # -12.35 mm: exact 1.75 mm air gap above AS5600 #1 IC (prism shaft)
+AS5600_2_SPACER_H = 0.0            # V2: spacers eliminated! Both encoders use identical 09_as5600_cradle!
+Z_PINION_MAG_BOT = -12.35          # -12.35 mm: exact 1.75 mm air gap above AS5600 #2 IC (arm pinion cap)
 
 ARM_Z0 = 0.5                       # Manual detector arm bottom (0.5 mm clearance above base)
-ARM_THICK = 6.0                    # Arm beam Z = 0.5 to 6.5 (9.5 mm clear under prism table!)
+ARM_THICK = 6.0                    # Arm beam Z = 0.5 to 6.5 (8.9 mm clear under prism table!)
 ARM_SLIT_R = 96.0                  # Radius from prism axis to arm 1.2 mm slit
 
-TABLE_Z0 = 16.0                    # Prism table gear bottom (1 mm above bearing top)
-TABLE_GEAR_H = 6.0                 # Table gear Z = 16.0 to 22.0
-TABLE_DECK_Z = TABLE_Z0 + TABLE_GEAR_H  # Z = 22.0 mm (prism rests here)
+TABLE_Z0 = 15.4                    # Prism table gear bottom (0.4 mm clear above collar; extra hub meat for M3 bolt!)
+TABLE_GEAR_H = 6.6                 # Table gear Z = 15.4 to 22.0
+TABLE_DECK_Z = TABLE_Z0 + TABLE_GEAR_H  # Z = 22.0 mm (prism rests here — unchanged!)
 Z_BEAM = TABLE_DECK_Z + 12.0       # Z = 34.0 mm — UNIVERSAL CO-PLANAR OPTICAL AXIS!
 
 # --- Sturdy FDM Gear Train (Module = 2.0 mm for Anet A8 reliability) ---
@@ -294,8 +295,8 @@ def build_01_unified_baseplate():
     # --- Cutouts ---
     # 1. Central DUAL 608ZZ bearing seat (2x 7 mm = 14.0 mm stacked inside Z = 1.0..15.0 -> ZERO table wobble!)
     part -= Pos(0, 0, 1.0 + (2.0 * BEARING_H + 1.0) / 2.0) * Cylinder((BEARING_OD + CLEARANCE_PRESS * 2) / 2.0, 2.0 * BEARING_H + 1.0)
-    # 2. Central shaft/magnet cup clearance bore right through center (Ø12.5 mm, Z = -5 .. +2)
-    part -= Pos(0, 0, -1.5) * Cylinder(6.25, 10.0)
+    # 2. Central shaft/magnet cup clearance bore right through center (Ø13.2 mm for sturdy Ø11.8 mm bolted nut cup!)
+    part -= Pos(0, 0, -1.5) * Cylinder(6.6, 10.0)
 
     # 3. 28BYJ-48 TOP DROP-IN OPENING (Ø28.8 mm round body cutout + blue wire-cap notch)
     part -= Pos(STEPPER_BODY_X, STEPPER_BODY_Y, 0.0) * Cylinder((STEPPER_BODY_D + 0.8) / 2.0, 20.0)
@@ -322,8 +323,8 @@ def build_01_unified_baseplate():
             hy = cy + (dy if cx == 0.0 else 0.0)
             part -= Pos(hx, hy, -BASE_THICK / 2.0) * Cylinder(M3_HOLE_D / 2.0, BASE_THICK + 2.0)
 
-    # 6. M3 mounting holes for Fixed Laser Mount Block (at LASER_X, Y = ±13.0 -> 5.5 mm clear of pillar for screwdriver!)
-    for dy in (-13.0, 13.0):
+    # 6. M3 mounting holes for Fixed Laser Mount Block (at LASER_X, Y = ±16.5 -> 6.0 mm clear of widened 21 mm KY-008 PCB bay!)
+    for dy in (-16.5, 16.5):
         part -= Pos(LASER_X, dy, -BASE_THICK / 2.0) * Cylinder(M3_HOLE_D / 2.0, BASE_THICK + 2.0)
 
     # 6b. Wire pass-through slot behind KY-008 laser block (drops 2-pin JST wire neatly under base)
@@ -396,10 +397,15 @@ def build_02_prism_table_gear():
 
     part = gear + rim
 
-    # Central Double-D keyed bore for Part 2b (anti-slip keyway so Prism Table NEVER slips relative to AS5600 #1!)
-    key_cyl = Pos(0, 0, TABLE_Z0 + TABLE_GEAR_H / 2.0) * Cylinder((BEARING_ID + 0.25) / 2.0, TABLE_GEAR_H + 2.0)
-    key_flat = Pos(0, 0, TABLE_Z0 + TABLE_GEAR_H / 2.0) * Box(6.2, BEARING_ID + 2.0, TABLE_GEAR_H + 2.0)
+    # Central bolted anti-wobble hub (M3x25 screw from top clamps Table solidly onto 02b + 608ZZ bearings!):
+    # 1. Bottom Double-D anti-rotation socket (Z = 15.4 .. 17.2 mm, 1.8 mm deep)
+    key_cyl = Pos(0, 0, TABLE_Z0 + 0.9) * Cylinder((BEARING_ID + 0.15) / 2.0, 2.0)
+    key_flat = Pos(0, 0, TABLE_Z0 + 0.9) * Box(6.45, BEARING_ID + 2.0, 2.0)
     part -= (key_cyl & key_flat)
+    # 2. Central M3 screw through-bore (passes through 1.7 mm solid load shelf Z = 17.2 .. 18.9 mm)
+    part -= Pos(0, 0, TABLE_Z0 + TABLE_GEAR_H / 2.0) * Cylinder(M3_HOLE_D / 2.0, TABLE_GEAR_H + 2.0)
+    # 3. Flush top M3 screw-head counterbore (Z = 18.9 .. 22.0 mm, Ø6.4 mm -> sits 100% flush below glass prism!)
+    part -= Pos(0, 0, 18.9 + 3.4 / 2.0) * Cylinder(3.2, 3.4)
 
     # Two EXTERNAL M3 bolt holes beside Base BC (at dx = ±16.0 mm -> 4.0 mm outside diffuser box walls for screwdriver!)
     tx, ty = math.sqrt(3) / 2.0, 0.5
@@ -422,30 +428,40 @@ def build_02_prism_table_gear():
 
 def build_02b_center_shaft_pin():
     """
-    Part 2b: Anti-Slip Keyed Ø8 mm Shaft Pin with Sturdy Ø9.6 mm Bottom Magnet Cup!
-    Slides UP from underneath through the Ø12.5 mm baseplate hole into the DUAL 608ZZ
-    bearings (Z = 1..15 mm) and locks into the Prism Table via a Double-D key (Z = 16..22 mm)
-    so the prism NEVER slips relative to Magnet #1!
-    Bottom Ø9.6 mm cup gives 1.6 mm thick walls around the Ø6x2.5 mm diametric magnet at
-    exact 2.0 mm air gap above AS5600 #1!
-    Print orientation: standing upright on its flat Ø9.6 mm magnet cup base. ZERO supports!
+    Part 2b (V2 — Zero-Wobble Bolted Center Shaft + Captive M3 Nut + Removable Magnet #1):
+    Slides UP from underneath through the Ø13.2 mm baseplate hole into the DUAL 608ZZ bearings
+    (Z = 1.0..15.0 mm) and locks into the Prism Table via a Double-D key (Z = 15.0..17.2 mm).
+    A single M3x25 mm screw drops from the top center of the Prism Table straight into a
+    VISIBLE SIDE-INSERT M3 HEX NUT inside the Ø11.8 mm lower cup -> ZERO prism table wobble,
+    ZERO glue, and 100% removable with a hex key!
+    Bottom Ø6.35 mm magnet pocket sits at Z = -12.35 mm (exact 1.75 mm air gap over AS5600 #1 IC)
+    with a small side pry-slot so Magnet #1 can be popped back out cleanly during disassembly.
+    Print orientation: standing upright on flat Ø11.8 mm bottom face. ZERO supports!
     """
-    z_bot = Z_MAGNET_BOT  # -4.2 mm
-    # 1. Sturdy Ø9.6 mm lower magnet cup (Z = -4.2 .. +0.8 mm, 1.6 mm thick walls around Ø6.35 mm magnet!)
-    cup_h = 5.0
-    cup = Pos(0, 0, z_bot + cup_h / 2.0) * Cylinder(4.8, cup_h)
-    # 2. Snug Ø7.85 mm bearing axle running through BOTH stacked 608ZZ bearings (Z = +0.8 .. +16.0 mm)
-    axle_h = 15.2
-    axle = Pos(0, 0, 0.8 + axle_h / 2.0) * Cylinder((BEARING_ID - 0.15) / 2.0, axle_h)
-    # 3. Top Double-D keyed stub locking into Prism Table (Z = 16.0 .. 22.0 mm, zero rotational slip!)
-    key_h = TABLE_GEAR_H
+    z_bot = Z_MAGNET_BOT  # -12.35 mm
+    # 1. Sturdy Ø11.8 mm lower nut + magnet cup (Z = -12.35 .. +1.0 mm, presses gently against bottom 608ZZ inner race!)
+    cup_h = 1.0 - z_bot   # 13.35 mm
+    cup = Pos(0, 0, z_bot + cup_h / 2.0) * Cylinder(5.9, cup_h)
+    # 2. Snug Ø7.85 mm bearing axle running through BOTH stacked 608ZZ bearings (Z = +1.0 .. +15.0 mm)
+    axle_h = 14.0
+    axle = Pos(0, 0, 1.0 + axle_h / 2.0) * Cylinder((BEARING_ID - 0.15) / 2.0, axle_h)
+    # 3. Top Double-D keyed stub locking into Prism Table (Z = 15.0 .. 17.2 mm, fits through Ø8 mm bearings!)
+    key_h = 2.2
     key_stub = (
-        Pos(0, 0, TABLE_Z0 + key_h / 2.0) * Cylinder((BEARING_ID - 0.15) / 2.0, key_h)
-        & Pos(0, 0, TABLE_Z0 + key_h / 2.0) * Box(5.8, BEARING_ID + 2.0, key_h + 1.0)
+        Pos(0, 0, 15.0 + key_h / 2.0) * Cylinder((BEARING_ID - 0.15) / 2.0, key_h)
+        & Pos(0, 0, 15.0 + key_h / 2.0) * Box(6.15, BEARING_ID + 2.0, key_h + 1.0)
     )
     part = cup + axle + key_stub
-    # Bottom recess for Ø6x2.5 mm Diametric Magnet #1 (1.6 mm solid wall around pocket!)
-    part -= Pos(0, 0, z_bot + (MAGNET_H + 0.3) / 2.0) * Cylinder((MAGNET_D + 0.35) / 2.0, MAGNET_H + 0.5)
+
+    # Central M3x25 screw bore from top (Z = +17.2) down to tip relief (-6.8 mm, safely above magnet!)
+    part -= Pos(0, 0, 0.5 * (-6.8 + 17.5)) * Cylinder(M3_HOLE_D / 2.0, 17.5 - (-6.8))
+    # SIDE-INSERT M3 HEX NUT SLOT (6.15 mm wide x 3.2 mm tall, Z = -6.0 .. -2.8 mm, open on +X side!)
+    # M3x25 screw seated at Z=+18.9 reaches Z=-6.1 -> engages 100% of nut & stops 2.9 mm above magnet!
+    part -= Pos(2.8, 0.0, -4.4) * Box(12.0, M3_NUT_AF + 0.05, 3.2)
+    # Bottom recess for Ø6x2.5 mm Diametric Magnet #1 (Z = -12.35 .. -9.75 mm, 2.6 mm deep)
+    part -= Pos(0, 0, z_bot + 1.3) * Cylinder((MAGNET_D + 0.35) / 2.0, 2.8)
+    # Small side release pry-notch at bottom rim so magnet can be recovered without damage!
+    part -= Pos(4.5, 0.0, z_bot + 0.8) * Box(5.0, 3.2, 1.8)
     return part
 
 
@@ -601,35 +617,36 @@ def build_06_arm_slit_head():
 
 def build_07_laser_mount_block():
     """
-    Part 7: Open-Top KY-008 650 nm Laser Cradle + Closed Front Alignment Ring + Pinhole Slot!
-    - Front 6 mm keeps a FULL CLOSED Ø6.9 mm circle to grip & align the KY-008 brass head
-      concentrically at Z_BEAM = 34.0 mm (plus front 1.8 mm slot for white pinhole card).
-    - Rear 15 mm is WIDE OPEN FROM ABOVE (U-cradle) so you can hold/insert the KY-008 PCB
-      and wires easily with your fingers!
-    - External M3 mounting ears at Y = ±13.0 mm sit 5.5 mm CLEAR outside the 15 mm pillar
-      for effortless top screwdriver access!
+    Part 7 (V2 — Full KY-008 PCB & Rectangular Driver Circuit Bay + Pinhole Slot):
+    - Front 8 mm (X = -72..-64 mm) keeps a FULL CLOSED Ø6.9 mm concentric barrel ring at
+      Z_BEAM = 34.0 mm + front 1.8 mm pinhole card slot + top M3 gentle clamp screw.
+    - Rear 16 mm (X = -88..-72 mm) is a WIDE 16.2 mm OPEN-TOP & OPEN-BACK PCB bay (floor
+      at Z = 28.0 mm, 6.0 mm below beam centerline) with full clearance for the 15x24 mm
+      black KY-008 carrier PCB, solder joints, AND the vertical rectangular driver circuit!
+    - External M3 mounting ears at Y = ±16.5 mm sit 6.0 mm CLEAR outside the 21 mm cradle
+      walls for effortless top screwdriver access.
     Print orientation: flat bottom on bed. ZERO supports!
     """
     block_w = 24.0   # X length (-88 .. -64 mm)
-    block_d = 35.0   # Y flange width -> ears at Y = ±13.0 mm (5.5 mm clear of 15 mm pillar!)
+    block_d = 42.0   # Y flange width -> ears at Y = ±16.5 mm (6.0 mm clear of 21 mm cradle!)
     block_h = 41.0   # Z = 0..41 mm (beam at Z = 34.0 mm)
+    pillar_y = 21.0  # 2.4 mm walls around 16.2 mm wide KY-008 PCB bay!
 
     flange = Pos(LASER_X, 0.0, 3.0) * Box(block_w, block_d, 6.0)
-    pillar = Pos(LASER_X, 0.0, block_h / 2.0) * Box(block_w - 2.0, 15.0, block_h)
+    pillar = Pos(LASER_X, 0.0, block_h / 2.0) * Box(block_w - 2.0, pillar_y, block_h)
     part = flange + pillar
 
     # 1. Front closed concentric barrel bore (Ø6.9 mm along X at Z_BEAM = 34.0 mm)
     part -= Pos(LASER_X, 0.0, Z_BEAM) * Rot(0, 90, 0) * Cylinder((LASER_BARREL_D + 0.4) / 2.0, block_w + 4.0)
-    # 2. OPEN-TOP rear insertion cradle (cuts away top of rear 15 mm: X = -88..-73, leaving front 6 mm ring closed!)
-    # Shelf at Z = 30.5 mm supports the KY-008 body & lets your fingers grip & slide the barrel into the front ring!
-    part -= Pos(LASER_X - 4.5, 0.0, 30.5 + 14.0 / 2.0) * Box(15.0, 10.6, 14.0)
-    # 3. Front 1.8 mm wide slot on nose for slipping in the white paper pinhole normal-zero card!
-    part -= Pos(LASER_X + 8.8, 0.0, Z_BEAM) * Box(1.8, 16.0, 15.0)
-    # 4. Top M3 gentle retention screw right over the CLOSED front collar (X = LASER_X + 4.5)
-    part -= Pos(LASER_X + 4.5, 0.0, block_h - 3.0) * Cylinder(M3_HOLE_D / 2.0, 9.0)
+    # 2. WIDE OPEN-TOP & OPEN-BACK PCB BAY (16.2 mm wide, X = -89..-72 mm, floor Z = 28.0 mm -> clears 15 mm PCB + vertical circuit!)
+    part -= Pos(LASER_X - 4.5, 0.0, 28.0 + 16.0 / 2.0) * Box(17.0, 16.2, 16.0)
+    # 3. Front 1.8 mm wide slot on nose (X = -65.8 mm) for slipping in the white paper pinhole normal-zero card!
+    part -= Pos(LASER_X + 10.2, 0.0, Z_BEAM) * Box(1.8, 22.0, 15.0)
+    # 4. Top M3 gentle clamp screw right over the CLOSED front barrel ring (X = -70.0 mm)
+    part -= Pos(LASER_X + 6.0, 0.0, block_h - 3.5) * Cylinder(M3_HOLE_D / 2.0, 10.0)
 
-    # External M3 baseplate mounting holes at Y = ±13.0 mm (5.5 mm clear of 15 mm pillar!)
-    for dy in (-13.0, 13.0):
+    # External M3 baseplate mounting holes at Y = ±16.5 mm (6.0 mm clear of 21 mm pillar!)
+    for dy in (-16.5, 16.5):
         part -= Pos(LASER_X, dy, 3.0) * Cylinder(M3_HOLE_D / 2.0, 10.0)
 
     return part
@@ -637,119 +654,118 @@ def build_07_laser_mount_block():
 
 def build_08_arm_encoder_pinion():
     """
-    Part 8: Original 12-tooth m=2.0 Pinion Gear driven 3:1 by the manual arm gear sector,
-    with a STURDY Ø9.4 mm shaft (1.5 mm thick walls around the Ø6.35 mm magnet pocket!)
-    dropping through the Ø10.2 mm baseplate hole down to Z_MAGNET_BOT (-4.2 mm).
-    Retained from underneath by glue-on Part 8b (08b_pinion_retention_cap) so it can
-    NEVER lift out when turning the arm!
-    Print orientation: gear face down. ZERO supports!
+    Part 8 (V2 — From-Scratch Screw-Together Disassemblable Arm Pinion, ZERO Glue!):
+    12-tooth m=2.0 Pinion Gear driven 3:1 by the manual arm gear sector, with a sturdy
+    Ø9.4 mm shaft dropping through the Ø10.2 mm baseplate hole to Z = -4.25 mm (0.25 mm proud
+    below baseplate underside so Part 8b clamps tight onto the shaft without pinching the base!).
+    - Top flush Ø6.4 mm M3 screw counterbore (Z = 3.4..6.5 mm) + Ø3.5 mm central bore.
+    - Two bottom anti-rotation lugs (Z = -4.25..-5.15 mm at X = ±3.6 mm) engage matching
+      recesses in Part 8b so the magnet NEVER slips rotationally relative to the gear!
+    - Clamp with 1x standard M3x12 mm screw + M3 hex nut in Part 8b -> assemble & disassemble
+      in seconds with zero glue!
+    Print orientation: gear face down (Rot 180,0,0 -> lugs point straight UP). ZERO supports!
     """
     gear = make_spur_gear(Z_ENC_PINION, GEAR_M, ARM_THICK, z0=ARM_Z0)
-    z_bot = Z_MAGNET_BOT
-    shaft_h = ARM_Z0 - z_bot
-    shaft = Pos(0, 0, z_bot + shaft_h / 2.0) * Cylinder(4.7, shaft_h)  # Ø9.4 mm -> 1.5 mm solid wall!
+    z_shaft_end = -4.25  # 0.25 mm proud below baseplate underside (-4.0 mm) for friction-free clamping!
+    shaft_h = ARM_Z0 - z_shaft_end
+    shaft = Pos(0, 0, z_shaft_end + shaft_h / 2.0) * Cylinder(4.7, shaft_h)  # Ø9.4 mm
     # Thrust collar under gear resting on baseplate top (Z = 0..0.5, Ø13 mm > Ø10.2 mm hole)
     thrust = Pos(0, 0, 0.25) * Cylinder(6.5, 0.5)
-    part = gear + shaft + thrust
-    # Bottom recess for Ø6x2.5 mm Diametric Magnet #2 (1.5 mm sturdy wall around pocket!)
-    part -= Pos(0, 0, z_bot + (MAGNET_H + 0.3) / 2.0) * Cylinder((MAGNET_D + 0.35) / 2.0, MAGNET_H + 0.5)
+    # Two opposing bottom anti-rotation lugs (0.9 mm tall, at X = ±3.6 mm -> cleanly outside Ø3.5 mm center hole!)
+    lug_l = Pos(-3.6, 0.0, z_shaft_end - 0.45) * Box(1.8, 2.2, 0.9)
+    lug_r = Pos(3.6, 0.0, z_shaft_end - 0.45) * Box(1.8, 2.2, 0.9)
+    part = gear + shaft + thrust + lug_l + lug_r
+
+    # Central M3x12 screw through-bore + flush top M3 screw-head counterbore (Z = 3.4..6.5 mm)
+    part -= Pos(0, 0, 0.5 * (z_shaft_end - 1.5 + (ARM_Z0 + ARM_THICK + 1.0))) * Cylinder(M3_HOLE_D / 2.0, 14.0)
+    part -= Pos(0, 0, 3.4 + 3.4 / 2.0) * Cylinder(3.2, 3.4)
     return Pos(ENC_SHAFT_X, ENC_SHAFT_Y, 0.0) * part
 
 
 def build_08b_pinion_retention_cap():
     """
-    Part 8b: Hex-Nut Glue-In Retention Cap + Magnet Holder for ALREADY-PRINTED Part 8 Pinion!
-    Zero changes to any existing printed part!
-    - Top solid Ø6.05 x 2.4 mm centering plug (Z = -4.2 .. -1.8) glues straight into the
-      already-printed Ø6.35 mm hole inside Part 8 -> rock-solid, self-centering!
-    - Inner Ø9.2 mm glue shoulder (Z = -4.55 .. -4.2) mates with Part 8's shaft end while
-      the outer 13.6 mm hex-nut retention flange (Z = -7.4 .. -4.55) stays 0.55 mm clear
-      below the baseplate so superglue NEVER sticks to the baseplate!
-    - Bottom Ø6.35 x 2.6 mm magnet pocket (Z = -7.4 .. -4.8) holds the Ø6x2.5 mm magnet
-      flush inside the nut cap, separated from the top plug by a full-width 0.6 mm solid
-      PLA roof (Z = -4.8 .. -4.2) -> 100% single sturdy solid piece!
-    - Pair with 2x 2.5 mm M3 spacers (Part 8c) under already-printed AS5600 #2 cradle so
-      the AS5600 #2 IC sits at exact 1.3 mm air gap below the magnet!
+    Part 8b (V2 — Screw-On Disassemblable Hex Retention Cap + Removable Magnet #2, ZERO Glue!):
+    Bolts directly onto the bottom of Part 8 via 1x M3x12 mm screw from above into a
+    VISIBLE SIDE-INSERT M3 HEX NUT SLOT (open along +Y, Z = -8.4..-5.4 mm)!
+    - Outer 14.6 mm AF hex body (Z = -12.35..-4.25 mm) cannot pass back through the Ø10.2 mm
+      baseplate hole -> pinion can NEVER lift out, yet spins silky-free (0.25 mm axial gap).
+    - Top anti-rotation slots at X = ±3.6 mm lock positively onto Part 8's lugs (zero slip!).
+    - Bottom Ø6.35 x 2.6 mm Magnet #2 pocket sits at Z = -12.35 mm (exact 1.75 mm air gap over
+      unified AS5600 #2 cradle IC at -14.1 mm), separated by a solid 1.15 mm PLA floor from the
+      M3x12 screw tip (-8.6 mm), with a bottom side pry-slot to recover Magnet #2 anytime!
     Print orientation: flat hex bottom on bed. ZERO supports!
     """
-    z_bot = Z_PINION_MAG_BOT       # -7.4 mm (1.3 mm clear above spaced AS5600 #2 IC at -8.7 mm)
-    z_mag_top = z_bot + 2.6        # -4.8 mm (leaves a full-width 0.6 mm solid PLA bridge to -4.2!)
-    z_top_rim = -4.55              # 0.55 mm clear below baseplate underside (-4.0) -> glue-safe!
-    z_shaft_end = Z_MAGNET_BOT     # -4.2 mm (touches already-printed Part 8 shaft end!)
-    z_plug_top = -1.8              # extends 2.4 mm UP into Part 8's Ø6.35 mm pocket!
+    z_bot = Z_PINION_MAG_BOT       # -12.35 mm (exact 1.75 mm air gap above unified AS5600 #2 IC at -14.1 mm!)
+    z_top = -4.25                  # mates flush against Part 8 shaft end (0.25 mm clear below baseplate -4.0!)
+    cap_h = z_top - z_bot          # 8.10 mm
 
-    # Hex-nut outer body (13.6 mm across flats -> easy to grip with fingers, wider than Ø10.2 mm hole!)
-    hex_nut = hex_prism(13.6, z_top_rim - z_bot, z0=z_bot)
-    # Raised inner Ø9.2 mm glue landing boss (Z = -7.4 .. -4.2)
-    glue_boss = Pos(0, 0, 0.5 * (z_bot + z_shaft_end)) * Cylinder(4.6, z_shaft_end - z_bot)
-    # Solid Ø6.05 mm centering glue plug rising 2.4 mm into already-printed Part 8 hole (overlaps into roof!)
-    glue_plug = Pos(0, 0, 0.5 * (z_mag_top + z_plug_top)) * Cylinder(6.05 / 2.0, z_plug_top - z_mag_top)
+    part = hex_prism(14.6, cap_h, z0=z_bot)
 
-    part = hex_nut + glue_boss + glue_plug
-    # Bottom magnet holding pocket (Ø6.35 mm x 2.6 mm deep: Z = -7.4 .. -4.8, cleanly below the solid roof!)
-    part -= Pos(0, 0, 0.5 * ((z_bot - 0.2) + z_mag_top)) * Cylinder((MAGNET_D + 0.35) / 2.0, (z_mag_top - z_bot) + 0.2)
+    # Top anti-rotation keyway slots matching Part 8's lugs at X = ±3.6 mm (1.05 mm deep)
+    part -= Pos(-3.6, 0.0, z_top - 0.525) * Box(2.2, 2.6, 1.15)
+    part -= Pos(3.6, 0.0, z_top - 0.525) * Box(2.2, 2.6, 1.15)
+    # Central M3x12 screw hole from top down to tip relief (-8.8 mm, safely above magnet at -9.75!)
+    part -= Pos(0, 0, 0.5 * (-8.8 + z_top + 0.5)) * Cylinder(M3_HOLE_D / 2.0, (z_top + 0.5) - (-8.8))
+    # SIDE-INSERT M3 HEX NUT SLOT (6.15 mm wide x 3.0 mm tall, Z = -8.4 .. -5.4 mm, open along +Y!)
+    # Perpendicular to the X=±3.6 lugs -> zero interference & effortless finger drop-in!
+    part -= Pos(0.0, 3.2, -6.9) * Box(M3_NUT_AF + 0.05, 13.0, 3.0)
+    # Bottom Magnet #2 pocket (Ø6.35 mm x 2.6 mm deep: Z = -12.35 .. -9.75 mm, 1.15 mm solid floor below nut!)
+    part -= Pos(0, 0, z_bot + 1.3) * Cylinder((MAGNET_D + 0.35) / 2.0, 2.8)
+    # Small side release pry-notch at bottom rim so Magnet #2 can be popped back out cleanly!
+    part -= Pos(0.0, 5.2, z_bot + 0.8) * Box(3.2, 5.5, 1.8)
     return Pos(ENC_SHAFT_X, ENC_SHAFT_Y, 0.0) * part
-
-
-def build_08c_as5600_cradle_spacer(cx: float = 0.0, cy: float = 0.0):
-    """
-    Part 8c: 2.5 mm M3 Spacer Washer (print 2x!) for already-printed AS5600 #2 Cradle.
-    Drops AS5600 #2 down by 2.5 mm (IC top at Z = -8.7 mm) so the hex-nut cap (Z = -7.4 mm)
-    and its Ø6x2.5 mm magnet clear the black AS5600 IC by an exact 1.3 mm air gap!
-    Print orientation: flat on bed (~30 sec print). 0.0% overhang, ZERO supports!
-    """
-    z_top = -BASE_THICK
-    h = AS5600_2_SPACER_H
-    ring = Pos(0, 0, z_top - h / 2.0) * (Cylinder(4.5, h) - Cylinder(M3_HOLE_D / 2.0, h + 2.0))
-    return Pos(cx, cy, 0.0) * ring
 
 
 def build_09_as5600_cradle(cx: float = 0.0, cy: float = 0.0, rot_deg: float = 0.0):
     """
-    Part 9: Plug-and-Play Open-Slot LEGO Cradle for 23.2x22.7 mm white AS5600 board (print 2x!).
-    - TWO through-floor pin-header slots (at X = ±6.8 mm, 4.6 x 14 mm) let you solder the
-      included STRAIGHT male header pins facing DOWNWARD out the bottom so female DuPont
-      wires plug straight in from underneath (no soldering wires to the PCB!).
-    - ALSO has wide 17 mm open U-slots on BOTH +X and -X walls for 90° right-angle pins!
-    - Positions the black AS5600 IC chip face-UP at Z_IC_TOP (exact 2.0 mm below shaft magnet!).
+    Part 9 (V2 — Unified Height Plug-and-Play AS5600 Cradle with Easy Side-Insert M3 Nut Slots, print 2x!):
+    - UNIFIED depth (cradle_h = 14.9 mm, Z = -4.0..-18.9 mm) for BOTH AS5600 #1 and AS5600 #2 ->
+      ZERO separate loose spacers needed! Places black AS5600 IC top at Z = -14.1 mm (exact
+      1.75 mm air gap below both Prism and Arm Pinion magnets!).
+    - GENEROUS SIDE-INSERT M3 HEX NUT SLOTS (6.20 mm wide x 3.2 mm tall, 6.5 mm below baseplate)
+      opening cleanly outward from each mounting ear -> slide M3 hex nuts in with bare fingers
+      (ZERO edge burning, ZERO wrench needed!) and bolt down with standard M3x12 or M3x16 screws!
+    - Keeps both straight downward male-header through-floor slots (X = ±6.8 mm) AND wide 17 mm
+      open side U-slots for right-angle pins, with 15.1 mm clear space below to the desk.
     Print orientation: flat bottom on bed. 0.0% overhang, ZERO supports!
     """
     wall = 2.4
-    cradle_h = 7.0   # hangs from Z = -4.0 down to Z = -11.0
+    cradle_h = AS5600_CRADLE_H  # 14.9 mm (Z = -4.0 down to -18.9 mm)
     z_top = -BASE_THICK
     outer = Pos(0, 0, z_top - cradle_h / 2.0) * Box(AS5600_PCB_CLEAR + 2 * wall, AS5600_PCB_CLEAR + 2 * wall, cradle_h)
-    # Full-height mounting ears along ±Y (±18.5 mm -> 4.3 mm clear of cradle body for easy hand tightening!)
-    ears = Pos(0, 0, z_top - cradle_h / 2.0) * Box(12.0, 45.0, cradle_h)
-    # Recessed pocket for 23.6 x 23.6 mm PCB (floor 2.0 mm thick at bottom, PCB rests at Z = -9.0..-7.4, IC top = -6.2)
+    # Sturdy wide mounting ears along ±Y (14.0 x 47.0 mm, bolt holes at ±18.5 mm!)
+    ears = Pos(0, 0, z_top - cradle_h / 2.0) * Box(14.0, 47.0, cradle_h)
+    # Recessed pocket for 23.6 x 23.6 mm PCB (2.0 mm floor at bottom -> PCB at Z=-16.9..-15.3, IC top = -14.1)
     pocket = Pos(0, 0, z_top - (cradle_h - 2.0) / 2.0 + 0.3) * Box(AS5600_PCB_CLEAR, AS5600_PCB_CLEAR, cradle_h - 1.4)
-    # Wide open U-slots on BOTH +X and -X walls (for optional right-angle headers & easy PCB drop-in)
+    # Wide open U-slots on BOTH +X and -X walls (for right-angle headers & easy PCB drop-in)
     wire_slot_both_sides = Pos(0, 0, z_top - (cradle_h - 2.0) / 2.0 + 0.3) * Box(AS5600_PCB_CLEAR + 2 * wall + 4.0, 17.0, cradle_h - 1.4)
-    # TWO through-floor slots directly under the VCC/OUT/GND (3P) and DIR/SCL/SDA/GPO (4P) male header rows!
+    # TWO through-floor slots directly under the 3P and 4P male header rows!
     pin_slot_l = Pos(-6.8, 0, z_top - cradle_h + 1.0) * Box(4.8, 14.5, 5.0)
     pin_slot_r = Pos(6.8, 0, z_top - cradle_h + 1.0) * Box(4.8, 14.5, 5.0)
 
     part = outer + ears - pocket - wire_slot_both_sides - pin_slot_l - pin_slot_r
     for dy in (-18.5, 18.5):
+        # M3 bolt clearance bore all the way down ear
         part -= Pos(0, dy, z_top - cradle_h / 2.0) * Cylinder(M3_HOLE_D / 2.0, cradle_h + 2.0)
+        # EASY SIDE-INSERT M3 HEX NUT SLOT (6.20 mm wide x 3.2 mm tall, centered 7.0 mm below baseplate!)
+        # Opens cleanly outward along +X/+Y end so you slide M3 nuts in effortlessly by hand!
+        part -= Pos(2.8, dy, z_top - 7.0) * Box(12.0, M3_NUT_AF + 0.15, 3.2)
 
     return Pos(cx, cy, 0.0) * Rot(0, 0, rot_deg) * part
 
 
 def build_10_base_foot(fx: float = 0.0, fy: float = 0.0):
     """
-    Part 10: Hand-Buildable Corner Foot with SIDE-INSERT M3 HEX NUT SLOT (print 4x!).
-    Slide an M3 hex nut straight into the visible side slot (6 mm below top) with your
-    fingers, then drop a short M3x12 or M3x16 screw from the top of the baseplate!
-    No 30 mm long bolts, no blind bottom nut fumbling!
+    Part 10 (V2 — 30 mm Corner Foot with Easy Side-Insert M3 Hex Nut Slot, print 4x!):
+    Gives 15.1 mm clean clearance beneath the unified 14.9 mm AS5600 cradles for straight
+    downward female DuPont plugs. Generous 6.25 x 3.2 mm side-insert M3 hex nut slot lets
+    nuts slide right in by hand (works with standard M3x12 or M3x16 screws!).
     Print orientation: flat bottom on bed. ZERO supports!
     """
     z_top = -BASE_THICK
-    foot = Pos(0, 0, z_top - FOOT_H / 2.0) * Cylinder(8.0, FOOT_H)
-    # M3 screw bore from top down 14 mm (plenty of clearance past side nut slot for M3x12 or M3x16!)
-    foot -= Pos(0, 0, z_top - 7.0) * Cylinder(M3_HOLE_D / 2.0, 15.0)
-    # VISIBLE SIDE-INSERT M3 HEX NUT SLOT (5.8 mm wide x 2.9 mm tall, 6 mm below top face!)
-    # Slide the M3 hex nut straight in horizontally from the side -> nut cannot spin while tightening!
-    foot -= Pos(2.5, 0, z_top - 7.5) * Box(12.0, M3_NUT_AF + 0.1, 2.9)
+    foot = Pos(0, 0, z_top - FOOT_H / 2.0) * Cylinder(8.2, FOOT_H)
+    foot -= Pos(0, 0, z_top - 7.5) * Cylinder(M3_HOLE_D / 2.0, 16.0)
+    foot -= Pos(2.6, 0, z_top - 7.5) * Box(12.5, M3_NUT_AF + 0.15, 3.2)
     return Pos(fx, fy, 0.0) * foot
 
 
@@ -937,56 +953,45 @@ def main():
         },
         {
             "id": "08_arm_encoder_pinion",
-            "label": "Arm Encoder Pinion (12T + Shaft)",
+            "label": "Arm Encoder Pinion (12T + M3 Bore)",
             "qty": 1,
             "color": "#ec4899",
             "group": "arm_pinion",
             "explode": [-16, -20, 16],
-            "notes": "Original 12T pinion with Ø9.4 mm shaft & magnet pocket; locked from underneath by glue-on cap Part 8b.",
+            "notes": "V2 12T pinion with flush top M3 counterbore & bottom anti-rotation lugs; bolts cleanly to Part 8b with M3x12 (0 glue!).",
             "shape": build_08_arm_encoder_pinion(),
             "print_rot": (180, 0, 0),
         },
         {
             "id": "08b_pinion_retention_cap",
-            "label": "Arm Pinion Hex-Nut Cap + Magnet Pocket",
+            "label": "Arm Pinion Screw-On Hex Cap + Magnet",
             "qty": 1,
             "color": "#f472b6",
             "group": "arm_pinion",
             "explode": [-16, -20, -18],
-            "notes": "Glue Ø6.05 mm top plug into already-printed Part 8 hole; holds Ø6x2.5 mm magnet in bottom; hex rim stops lift!",
+            "notes": "V2 screw-on hex cap with side-insert M3 hex nut slot + removable magnet pocket (M3x12 from top -> 0 glue, 100% removable!).",
             "shape": build_08b_pinion_retention_cap(),
             "print_rot": (0, 0, 0),
         },
         {
-            "id": "08c_as5600_cradle_spacer",
-            "label": "AS5600 #2 Cradle 2.5mm Spacer (x2)",
-            "qty": 2,
-            "color": "#a78bfa",
-            "group": "fixed",
-            "explode": [-16, -20, -22],
-            "notes": "Print 2x 2.5 mm M3 washers for AS5600 #2 cradle ears -> gives exact 1.3 mm air gap below hex-nut cap magnet!",
-            "shape": build_08c_as5600_cradle_spacer(0.0, 0.0),
-            "print_rot": (0, 0, 0),
-        },
-        {
             "id": "09_as5600_cradle",
-            "label": "AS5600 Snap-Fit Cradle (x2)",
+            "label": "AS5600 Unified Cradle w/ M3 Nut Slots (x2)",
             "qty": 2,
             "color": "#6366f1",
             "group": "fixed",
             "explode": [0, 0, -24],
-            "notes": "Print 2x identical cradles; snap-holds 23x23 mm AS5600 PCBs under baseplate (no M2 screws).",
+            "notes": "V2 unified 14.9 mm cradle (print 2x identical, 0 spacers!) with easy side-insert M3 hex nut slots & 1.75 mm magnet gap.",
             "shape": build_09_as5600_cradle(0.0, 0.0, 0.0),
             "print_rot": (0, 0, 0),
         },
         {
             "id": "10_base_foot",
-            "label": "Baseplate Corner Foot (x4)",
+            "label": "Baseplate Corner Foot 30mm (x4)",
             "qty": 4,
             "color": "#475569",
             "group": "fixed",
             "explode": [0, 0, -24],
-            "notes": "Print 4x identical 14 mm legs; clears Stepper Cradle (Z=-16.5 mm) by 2.5 mm above desk.",
+            "notes": "Print 4x 30 mm legs with generous 6.25 mm side-insert M3 nut slot; leaves 15.1 mm clear beneath AS5600 cradles.",
             "shape": build_10_base_foot(FOOT_COORDS[0][0], FOOT_COORDS[0][1]),
             "print_rot": (0, 0, 0),
         },
@@ -1032,15 +1037,11 @@ def main():
             f" | wt={info['watertight']} | bed={info['fits_anet_a8']} | ovh={info['overhang_pct']:4.1f}% | {info['volume_cm3']:5.1f} cm3"
         )
 
-        # For 3D viewer, export assembled-coordinate mesh (plus duplicate instances for x2 cradle / x4 feet / x2 spacers)
+        # For 3D viewer, export assembled-coordinate mesh (plus duplicate instances for x2 cradle / x4 feet)
         if pid == "09_as5600_cradle":
             c1 = build_09_as5600_cradle(0.0, 0.0, 0.0)
-            c2 = Pos(0, 0, -AS5600_2_SPACER_H) * build_09_as5600_cradle(ENC_SHAFT_X, ENC_SHAFT_Y, 90.0)
+            c2 = build_09_as5600_cradle(ENC_SHAFT_X, ENC_SHAFT_Y, 90.0)
             mesh_data = shape_to_threejs_mesh(c1 + c2, linear_deflection=0.30)
-        elif pid == "08c_as5600_cradle_spacer":
-            s1 = build_08c_as5600_cradle_spacer(ENC_SHAFT_X - 18.5, ENC_SHAFT_Y)
-            s2 = build_08c_as5600_cradle_spacer(ENC_SHAFT_X + 18.5, ENC_SHAFT_Y)
-            mesh_data = shape_to_threejs_mesh(s1 + s2, linear_deflection=0.25)
         elif pid == "10_base_foot":
             feet_all = None
             for (fx, fy) in FOOT_COORDS:

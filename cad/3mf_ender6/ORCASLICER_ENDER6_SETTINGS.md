@@ -5,16 +5,16 @@
 | Format | What it contains | What to do with it |
 |---|---|---|
 | **`.stl`** (`cad/stl_topopt/`) | Single part mesh only (no bed layout or slicer settings) | Load individual parts if re-printing one piece |
-| **`.3mf`** (`cad/3mf_ender6/`) | **All 16 pieces pre-arranged on 3 Ender-6 `250 × 250 mm` plates** (exact quantities: `2×` cradles, `4×` feet, flat at `Z = 0`) + per-object OrcaSlicer metadata overrides | **Open in OrcaSlicer** ("Import geometry" or "Open Project"), apply the settings below with your lab's **Creality Ender-6 PLA** profile, and click **Slice** |
+| **`.3mf`** (`cad/3mf_ender6/`) | **All 17 pieces (13 distinct parts) pre-arranged on 3 Ender-6 `250 × 250 mm` plates** (exact quantities: `2×` unified cradles, `4×` feet, `1×` screw-on pinion cap, flat at `Z = 0`) + per-object OrcaSlicer metadata overrides | **Open in OrcaSlicer** ("Import geometry" or "Open Project"), apply the settings below with your lab's **Creality Ender-6 PLA** profile, and click **Slice** |
 | **`.gcode`** | Printer-specific motor moves, nozzle/bed temps, Bowden retraction & start/end macros | **Always generate `.gcode` inside OrcaSlicer yourself** using the lab's exact Ender-6 printer & PLA filament profile, then hand over the 3 `.gcode` files to the lab! |
 
 ---
 
 ## 2. Why You Should Turn Supports COMPLETELY OFF (`Enable Support = OFF`)
 
-Every single one of the 12 parts was geometrically verified for overhangs:
-- **5 parts (`01`, `02`, `04`, `08`, `09`)** have literally **`0.0 mm²`** overhang.
-- **7 parts (`02b`, `03`, `05`, `06`, `07`, `10`, `11`)** only have tiny **self-bridging holes/slots** (`1.2 mm` optical slit, `5.6 mm` M3 hex nut slots, `Ø6.3 mm` magnet cup, `Ø6.8 mm` laser hole, `13.4 mm` diffuser window bar).
+Every single one of the 13 parts was geometrically verified for overhangs:
+- **5 parts (`01`, `02`, `04`, `08`, `10`)** have virtually zero overhang (`01`, `04`, `08` flat at `Z = 0`).
+- **8 parts (`02b`, `03`, `05`, `06`, `07`, `08b`, `09`, `11`)** only have tiny **self-bridging holes/slots** (`1.2 mm` optical slit, `6.15–6.25 mm` side-insert M3 hex nut slots, `Ø6.35 mm` magnet pockets, `Ø6.9 mm` laser barrel ring, `13.4 mm` diffuser window bar).
 - OrcaSlicer's auto-support tries to grow huge tree supports into those tiny holes, wasting filament, adding 30–60% print time, and **plugging up the M3 nut slots and 1.2 mm optical slit**.
 
 > **Rule for ALL 3 plates:** In OrcaSlicer → **Support** tab → **uncheck `Enable support`**. Instead, let OrcaSlicer's built-in **Bridging** (`100%` part cooling fan, `Bridge speed = 25 mm/s`) cleanly bridge every slot with zero cleanup!
@@ -63,6 +63,7 @@ Printing one part at a time avoids long inter-layer cooling times (which cause w
 | `06_arm_slit_head.3mf` | **1** | `0.20 mm` | `2` | None | OFF |
 | `07_laser_mount_block.3mf` | **1** | `0.20 mm` | `2` | None | OFF |
 | `08_arm_encoder_pinion.3mf` | **1** | `0.20 mm` | `3` | None | OFF |
+| `08b_pinion_retention_cap.3mf` | **1** | `0.20 mm` | `3` | None | OFF |
 | `09_as5600_cradle.3mf` | **2** | `0.20 mm` | `2` | None | OFF |
 | `10_base_foot.3mf` | **4** | `0.20 mm` | `3` | None | OFF |
 | `11_stepper_under_cradle.3mf` | **1** | `0.20 mm` | `3` | None | OFF |
@@ -72,4 +73,4 @@ Printing one part at a time avoids long inter-layer cooling times (which cause w
 ### `cad/3mf_ender6/group/` — Pre-arranged 3-Plate Batch Layout (`250 × 250 mm`)
 1. `group/plate1_baseplate_ender6.3mf` — `01_unified_baseplate` (TopOpt) · `5 mm` outer brim
 2. `group/plate2_gears_and_arm_ender6.3mf` — `02_prism_table_gear`, `05_manual_detector_arm`, `04_stepper_pinion`, `08_arm_encoder_pinion` · **No brim** (clean gear teeth!)
-3. `group/plate3_mounts_cradles_feet_ender6.3mf` — `07_laser_mount_block`, `06_arm_slit_head`, `03_sensor_r_diffuser_box`, `11_stepper_under_cradle`, `2× 09_as5600_cradle`, `4× 10_base_foot`, `02b_center_shaft_pin` · optional `5 mm` outer brim (anchors shaft pin)
+3. `group/plate3_mounts_cradles_feet_ender6.3mf` — `07_laser_mount_block`, `06_arm_slit_head`, `03_sensor_r_diffuser_box`, `11_stepper_under_cradle`, `2× 09_as5600_cradle`, `4× 10_base_foot`, `02b_center_shaft_pin`, `08b_pinion_retention_cap` · optional `5 mm` outer brim (anchors shaft pin)
