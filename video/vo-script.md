@@ -8,16 +8,16 @@ Speak at a calm, clear pace with roughly one second of pause between numbered se
 2. **[0:16 – 0:30 · What You Need — Modules & Color-Coded Parts]**
    You only need three off-the-shelf electronic modules — two AS5600 magnetic angle sensors with magnets, one KY-008 red laser module, and two BPW34 photodiodes — plus two six-zero-eight bearings, nineteen M3 screws, and one hundred thirty-nine grams of color-coded PLA. Matte black forms the flat frame and mounts, white is the prism gear, blue is the detector arm, and red-orange is the high-precision encoder pinion.
 
-3. **[0:30 – 0:40 · Assembly Step 1 — Prism Core & Under-Base Nut Sleeve]**
-   Start with the empty black baseplate. Drop two six-zero-eight bearings into the center collar. Now flip underneath: slide a gold M3 hex nut into the open side slot of the bearing sleeve, press Magnet One into its bottom pocket, and push the sleeve up through both bearings. Flip back to the top, drop on the white prism table, and tighten one M3-by-twenty-five bolt flush below the prism — zero wobble.
+3. **[0:30 – 0:40 · Assembly Step 1 — Blue Arm & Zero-Glue Red Pinion First]**
+   Start with the empty black baseplate. First, seat the cobalt blue detector arm onto the center collar, then drop the red-orange pinion down into mesh with its three-to-one gear teeth. Looking underneath, slide a gold M3 nut and Magnet Two into the screw-on hex cap, snap it onto the pinion's drive lugs, and clamp it with one M3-by-twelve bolt — zero glue, and completely removable.
 
-4. **[0:40 – 0:50 · Assembly Step 2 — Blue Arm & Zero-Glue Red Pinion]**
-   Seat the cobalt blue detector arm onto the collar, then drop the red-orange pinion down into mesh with its three-to-one gear teeth. Looking underneath again, slide an M3 nut and Magnet Two into the screw-on hex cap, snap it onto the pinion's drive lugs, and clamp it with one M3-by-twelve bolt — zero glue, and completely removable.
+4. **[0:40 – 0:50 · Assembly Step 2 — Bearings, Nut Sleeve & White Prism Table]**
+   Now drop two six-zero-eight bearings cleanly into the center collar above the arm. Flip underneath: slide a gold M3 hex nut into the open side slot of the bearing sleeve, press Magnet One into its bottom pocket, and push the sleeve up through both bearings. Flip back to the top, drop on the white prism table, and tighten one M3-by-twenty-five bolt flush below the prism — zero wobble.
 
-5. **[0:50 – 0:59 · Assembly Step 3 — Under-Base Encoders & Corner Feet]**
-   Stay underneath the baseplate. Drop both white AS5600 circuit boards into the two identical black cradles so their yellow pin headers poke cleanly through the bottom slots. Bolt both cradles straight under the two spinning magnets for an exact one-point-seven-five millimeter air gap, then bolt on all four corner feet.
+5. **[0:50 – 1:00 · Assembly Step 3 — Double-Tape Encoders, Nut Covers & Base Legs]**
+   Next, prepare both black encoder covers: stick a small strip of double-sided tape onto each inside floor so the sensors never wobble, then drop both white AS5600 circuit boards down from the open top so their yellow pin headers poke through the bottom slots. Slide gold M3 nuts into the cover side slots, bolt both covers underneath the spinning magnets for an exact one-point-seven-five millimeter air gap, and lastly nut and bolt all four corner base legs.
 
-6. **[0:59 – 1:08 · Assembly Step 4 — Optical Modules & Glass Prism]**
+6. **[1:00 – 1:08 · Assembly Step 4 — Optical Modules & Glass Prism]**
    Flip back to the top. Bolt down the laser block, slide the KY-008 laser board right into the open rear bay, and slip the white pinhole card into the front slot. Bolt on the arm slit head and drop BPW34 number one straight in from above. Attach the Sensor R box with its white paper diffuser and BPW34 number two, then set the forty-millimeter glass prism into the white pocket — every optical component sits dead-flat at thirty-four millimeters.
 
 7. **[1:08 – 1:20 · Wiring & Pinhole Zero Calibration]**
