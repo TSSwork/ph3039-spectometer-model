@@ -495,7 +495,7 @@ def _build_clean_02_prism_table_blank():
     # V2 Central bolted anti-wobble hub (matches build_02_prism_table_gear!)
     relief_ring = (
         Pos(0, 0, bs.TABLE_Z0 + 0.30) * Cylinder(15.0, 0.70)
-        - Pos(0, 0, bs.TABLE_Z0 + 0.30) * Cylinder(6.1, 1.0)
+        - Pos(0, 0, bs.TABLE_Z0 + 0.30) * Cylinder(5.6, 1.0)
     )
     part -= relief_ring
     key_cyl = Pos(0, 0, bs.TABLE_Z0 + 0.85) * Cylinder((bs.BEARING_ID + 0.15) / 2.0, 1.9)

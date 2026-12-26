@@ -398,12 +398,12 @@ def build_02_prism_table_gear():
     part = gear + rim
 
     # Central bolted anti-wobble hub (M3x25 screw from top preloads Table solidly onto dual 608ZZ inner races + 02b!):
-    # 0. Shallow 0.65 mm underside annular relief ring (R = 6.1 .. 15.0 mm, Z = 15.0..15.65)
-    #    Clears top 608ZZ outer race & stationary Ø28 collar while Ø12.2 mm center pad clamps ONLY the rotating inner race!
+    # 0. Shallow 0.65 mm underside annular relief ring (R = 5.6 .. 15.0 mm, Z = 15.0..15.65)
+    #    Clears top 608ZZ dust shield (Ø12.1+), outer race & stationary Ø28 collar while Ø11.2 mm center pad clamps ONLY the rotating inner race!
     #    Both the center pad & outer gear teeth sit 100% flat at Z = 15.0 mm on the print bed -> ZERO supports!
     relief_ring = (
         Pos(0, 0, TABLE_Z0 + 0.30) * Cylinder(15.0, 0.70)
-        - Pos(0, 0, TABLE_Z0 + 0.30) * Cylinder(6.1, 1.0)
+        - Pos(0, 0, TABLE_Z0 + 0.30) * Cylinder(5.6, 1.0)
     )
     part -= relief_ring
     # 1. Bottom Double-D anti-rotation socket (Z = 15.0 .. 16.8 mm, 1.8 mm deep)
@@ -447,9 +447,9 @@ def build_02b_center_shaft_pin():
     Print orientation: standing upright on flat Ø11.8 mm bottom face. ZERO supports!
     """
     z_bot = Z_MAGNET_BOT  # -12.35 mm
-    # 1. Sturdy Ø11.8 mm lower nut + magnet cup (Z = -12.35 .. +1.0 mm, presses gently against bottom 608ZZ inner race!)
+    # 1. Sturdy Ø11.4 mm lower nut + magnet cup (Z = -12.35 .. +1.0 mm, wider than Ø8 bearing bore -> clamps ONLY Ø12.1 inner race!)
     cup_h = 1.0 - z_bot   # 13.35 mm
-    cup = Pos(0, 0, z_bot + cup_h / 2.0) * Cylinder(5.9, cup_h)
+    cup = Pos(0, 0, z_bot + cup_h / 2.0) * Cylinder(5.7, cup_h)
     # 2. Snug Ø7.85 mm bearing axle running through BOTH stacked 608ZZ bearings (Z = +1.0 .. +15.0 mm)
     axle_h = 14.0
     axle = Pos(0, 0, 1.0 + axle_h / 2.0) * Cylinder((BEARING_ID - 0.15) / 2.0, axle_h)
@@ -889,19 +889,19 @@ def main():
             "qty": 1,
             "color": "#0ea5e9",
             "group": "prism_table",
-            "explode": [0, 0, 42],
-            "notes": "V2 Ø100 mm geared deck w/ flush top M3x25 counterbore, inner-race clamp pad & bottom Double-D socket. Prints flat, 0 supports.",
+            "explode": [0, 0, 34],
+            "notes": "V2 Ø100 mm geared deck w/ flush top M3x25 counterbore, Ø11.2 mm inner-race clamp pad & bottom Double-D socket. Prints flat, 0 supports.",
             "shape": build_02_prism_table_gear(),
             "print_rot": (0, 0, 0),
         },
         {
             "id": "02b_center_shaft_pin",
-            "label": "Bolted Shaft Pin + Side M3 Nut + Magnet #1",
+            "label": "Ø8 Bearing Sleeve + M3 Nut Holder + Magnet #1",
             "qty": 1,
-            "color": "#64748b",
+            "color": "#94a3b8",
             "group": "prism_table",
-            "explode": [0, 0, -26],
-            "notes": "V2 slides UP from underneath through dual 608ZZ; open side M3 hex nut slot (Z=-7.2..-4.0, below base) clamps table w/ 1x M3x25 bolt -> 0 wobble, 0 glue!",
+            "explode": [0, 0, -22],
+            "notes": "V2 Ø7.85 mm sleeve fills BOTH 608ZZ bores; Ø11.4 mm lower shoulder (>Ø8 hole!) clamps bottom inner race via open side M3 nut slot & top M3x25 bolt -> 0 wobble, 0 glue!",
             "shape": build_02b_center_shaft_pin(),
             "print_rot": (0, 0, 0),
         },
@@ -911,7 +911,7 @@ def main():
             "qty": 1,
             "color": "#f59e0b",
             "group": "prism_table",
-            "explode": [14, -22, 62],
+            "explode": [14, -22, 54],
             "notes": "Bolts to prism table at fixed 2.0 mm air gap (centered 27 mm from vertex B). Holds 1x BPW34.",
             "shape": build_03_sensor_r_diffuser_box(),
             "print_rot": (0, 0, 150),

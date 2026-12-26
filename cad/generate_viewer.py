@@ -255,7 +255,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         </div>
 
         <div>
-          <div class="section-title">3D-Printed LEGO Parts (14 STLs)</div>
+          <div class="section-title">3D-Printed LEGO Parts (13 STLs)</div>
           <div id="partList" class="part-list"></div>
         </div>
       </div>
@@ -919,15 +919,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const [exX, exY, exZ] = spec.explode;
         mesh.position.set(exX * ex, exY * ex, exZ * ex);
       });
-      // Center prism stack: Glass Prism (+78) -> M3x25 Bolt (+62) -> 02 Table (+42) -> Top 608ZZ (+25) -> Bot 608ZZ (+12) -> Base (0) -> 02b Shaft (-26) -> Side Nut (+14X,-26Z) -> Mag #1 (-38) -> AS5600 #1 (-54)
-      hwPrism.position.set(0, 0, 78 * ex);
-      prismBoltMesh.position.set(0, 0, 18.7 + (62 - 78) * ex);
-      prismNutMesh.position.set(14 * ex, 0, -5.2 + (-26 - 78) * ex);
-      mag1.position.set(0, 0, zMagCtr + (-38 - 78) * ex);
+      // Center prism stack (no overlaps at ex=100%):
+      // Glass Prism (+72) -> M3x25 Bolt (+64, floats cleanly ABOVE 02!) -> 02 Table (+34) -> Top 608ZZ (+22) -> Bot 608ZZ (+13) -> Base (0) -> 02b Bearing Sleeve/Nut Holder (-22) -> Side Nut (+14X,-22Z) -> Mag #1 (-34) -> AS5600 #1 (-54)
+      hwPrism.position.set(0, 0, 72 * ex);
+      prismBoltMesh.position.set(0, 0, 18.7 + (64 - 72) * ex);
+      prismNutMesh.position.set(14 * ex, 0, -5.2 + (-22 - 72) * ex);
+      mag1.position.set(0, 0, zMagCtr + (-34 - 72) * ex);
 
       // Dual 608ZZ bearings explode clearly UP out of the stationary center collar!
-      bearingBottomMesh.position.z = 1.0 + 12 * ex;
-      bearingTopMesh.position.z = 8.0 + 25 * ex;
+      bearingBottomMesh.position.z = 1.0 + 13 * ex;
+      bearingTopMesh.position.z = 8.0 + 22 * ex;
 
       // Both AS5600 PCBs explode DOWN together with their unified 09 cradles (-54 mm)!
       as5600PcbGroups.forEach((grp) => { grp.position.z = grp.userData.baseZ - 54 * ex; });

@@ -1,6 +1,6 @@
 {
-  "total_orig_cm3": 247.2,
-  "total_topopt_cm3": 215.1,
+  "total_orig_cm3": 247.1,
+  "total_topopt_cm3": 215.0,
   "saved_pct": 13.0,
   "parts": [
     {
@@ -21,8 +21,8 @@
       "label": "Geared Prism Table (TopOpt)",
       "qty": 1,
       "optimized": true,
-      "orig_cm3": 42.61,
-      "topopt_cm3": 36.9,
+      "orig_cm3": 42.59,
+      "topopt_cm3": 36.89,
       "saved_pct": 13.4,
       "watertight": true,
       "components": 1,
@@ -73,8 +73,8 @@
       "label": "02b_center_shaft_pin",
       "qty": 1,
       "optimized": false,
-      "orig_cm3": 1.73,
-      "topopt_cm3": 1.73,
+      "orig_cm3": 1.64,
+      "topopt_cm3": 1.64,
       "saved_pct": 0.0,
       "watertight": true,
       "components": 1
