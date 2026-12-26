@@ -1,8 +1,9 @@
 3D Print Shop Order Note (Copy-Paste to Shop)
 =============================================
-Material: PLA (any matte dark color or black preferred for optics, otherwise any PLA is fine)
+Model: PH 3039 Manual USB-Only Mini-Spectrometer (V2 — 11 distinct parts, 15 pieces total)
+Material: PLA (matte dark/black preferred for optics; any standard PLA works)
 Nozzle: 0.4 mm
-Supports: OFF / NO SUPPORTS on all 3 files! (All small slots/holes are designed to self-bridge; supports will block the 1.2 mm optical slit and M3 hex nut slots.)
+Supports: OFF / NO SUPPORTS on all 3 files. All small slots and holes are designed to self-bridge; supports will plug the 1.2 mm optical slit and M3 hex nut slots.
 Infill: 15% Gyroid (or Cross Hatch)
 
 Files (all pre-oriented flat at Z=0, fit any >= 220x220 mm printer bed):
@@ -12,13 +13,13 @@ Files (all pre-oriented flat at Z=0, fit any >= 220x220 mm printer bed):
    - Brim: 5 mm outer brim ON (prevents corner lift)
    - Supports: OFF
 
-2. plate2_gears_and_arm_topopt.stl (4 pieces: prism gear, arm, 2 pinions)
+2. plate2_gears_and_arm_topopt.stl (3 pieces: prism table gear, detector arm, 12T arm pinion)
    - Layer height: 0.20 mm (precision gears)
    - Walls: 3 walls, 3 top/bottom layers
-   - Brim: OFF (no brim on gear teeth!)
+   - Brim: OFF (no brim on gear teeth)
    - Supports: OFF
 
-3. plate3_mounts_cradles_feet_shaft_topopt.stl (12 pieces: KY-008 laser mount, slit head, Sensor R box, stepper cradle, 2x unified AS5600 cradles, 4x feet, 1x bolted center shaft pin, 1x screw-on pinion cap — zero spacers, zero glue!)
+3. plate3_mounts_cradles_feet_shaft_topopt.stl (11 pieces: KY-008 laser mount, slit head, Sensor R box, 2x unified AS5600 cradles, 4x corner feet, 1x bolted center shaft pin, 1x screw-on pinion cap)
    - Layer height: 0.20 mm
    - Walls: 3 walls (4 walls recommended if printing 02b_center_shaft_pin individually)
    - Brim: 5 mm outer brim ON (anchors the tall center shaft pin; easy to peel off flat edges)

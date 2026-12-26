@@ -29,7 +29,6 @@ REAL_PART_COLORS = {
     "02_prism_table_gear":      "#F4F6F8",  # Pure Matte White PLA
     "02b_center_shaft_pin":     "#A8B3C4",  # Light Brushed Slate PLA
     "03_sensor_r_diffuser_box": "#2D3340",  # Matte Black PLA
-    "04_stepper_pinion":        "#FF5C00",
     "05_manual_detector_arm":   "#2563EB",  # Cobalt Royal Blue PLA
     "06_arm_slit_head":         "#2D3340",  # Matte Black PLA
     "07_laser_mount_block":     "#2D3340",  # Matte Black PLA
@@ -37,7 +36,6 @@ REAL_PART_COLORS = {
     "08b_pinion_retention_cap": "#FF5C00",  # Matching Red-Orange PLA
     "09_as5600_cradle":         "#2E3542",  # Matte Black PLA (already contains BOTH unified cradles!)
     "10_base_foot":             "#282E38",  # Matte Black PLA (already contains ALL 4 corner feet!)
-    "11_stepper_under_cradle":  "#2D3340",
 }
 
 
@@ -51,12 +49,9 @@ def load_real_color_meshes():
             topopt_map = json.load(f)
 
     # Manual-mode kit (11 distinct mesh groups matching real lab photos; 09 has 2 cradles, 10 has 4 feet)
-    skip_ids = {"04_stepper_pinion", "11_stepper_under_cradle"}
     out_parts = []
     for p in data["parts"]:
         pid = p["id"]
-        if pid in skip_ids:
-            continue
         mesh = topopt_map[pid]["mesh"] if pid in topopt_map else p["mesh"]
         out_parts.append({
             "id": pid,

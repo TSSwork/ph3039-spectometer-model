@@ -55,15 +55,6 @@ BEARING_ID = 8.0
 BEARING_OD = 22.0
 BEARING_H = 7.0
 
-# 28BYJ-48 5V Stepper Motor (Tronic.lk: Ø28 mm body, 8.0 mm eccentric shaft offset, 35 mm ears)
-STEPPER_BODY_D = 28.0
-STEPPER_BODY_H = 19.0
-STEPPER_SHAFT_OFFSET = 8.0         # mm from body center to output shaft center
-STEPPER_EAR_PITCH = 35.0           # mm center-to-center mounting holes
-STEPPER_SHAFT_D = 5.0              # mm Double-D shaft
-STEPPER_SHAFT_FLAT = 3.0           # mm across flats
-STEPPER_BOSS_D = 9.5               # mm front alignment boss clearance
-
 # AS5600 Magnetic Encoder Module (standard 23x23 mm PCB, Ø6x2.5 mm diametric magnet)
 AS5600_PCB = 23.0
 AS5600_PCB_CLEAR = 23.6
@@ -87,7 +78,6 @@ PRISM_H_REF = 30.0                 # reference glass height for 3D viewer
 # --- Single-Base Optical Stack (Z = 0 is top deck of unified baseplate) ---
 BASE_THICK = 4.0                   # Lightweight 4 mm floor: Z = -4.0 to 0.0 (saves 20% plastic!)
 FOOT_H = 30.0                      # Corner feet (Z=-4..-34) -> 15.1 mm clear below unified AS5600 cradles for DuPont plugs!
-STEPPER_SEAT_Z = 5.0               # Raised drop-in motor flange seat on top of baseplate (Z=0..5 mm)
 COLLAR_OD = 28.0                   # Stationary arm pivot collar OD
 COLLAR_H = 15.0                    # Z = 0.0 to 15.0 (holds dual 608ZZ at Z = 1.0..15.0)
 AS5600_CRADLE_H = 14.9             # Unified cradle depth (Z=-4.0..-18.9) for BOTH encoders — ZERO loose spacers!
@@ -105,12 +95,9 @@ TABLE_GEAR_H = 7.0                 # Table gear Z = 15.0 to 22.0
 TABLE_DECK_Z = TABLE_Z0 + TABLE_GEAR_H  # Z = 22.0 mm (prism rests here — unchanged!)
 Z_BEAM = TABLE_DECK_Z + 12.0       # Z = 34.0 mm — UNIVERSAL CO-PLANAR OPTICAL AXIS!
 
-# --- Sturdy FDM Gear Train (Module = 2.0 mm for Anet A8 reliability) ---
+# --- Sturdy FDM Gear Train (Module = 2.0 mm for Anet A8 / Ender-6 reliability) ---
 GEAR_M = 2.0
-Z_TABLE = 48                       # Pitch R = 48 mm, OD = 50 mm (3.0:1 ratio with stepper!)
-Z_STEPPER_PINION = 16              # Pitch R = 16 mm, OD = 18 mm
-STEPPER_CENTER_DIST = 0.5 * GEAR_M * (Z_TABLE + Z_STEPPER_PINION) + GEAR_BACKLASH_CENTER  # 64.35 mm
-STEPPER_ANGLE_DEG = 120.0          # Upper-left quadrant (clear of laser at 180° and arm at 0..-65°)
+Z_TABLE = 48                       # Pitch R = 48 mm, OD = 50 mm (knurled hand-turn rim!)
 
 Z_ARM_SECTOR = 36                  # Pitch R = 36 mm (3.0:1 ratio with AS5600 #2!)
 Z_ENC_PINION = 12                  # Pitch R = 12 mm
@@ -127,16 +114,7 @@ BASE_CY = 0.5 * (BASE_Y_MIN + BASE_Y_MAX)
 
 LASER_X = -76.0                    # Fixed laser block center X (Y = 0)
 
-# Computed Shaft Coordinates
-STEPPER_SHAFT_X = STEPPER_CENTER_DIST * math.cos(math.radians(STEPPER_ANGLE_DEG))
-STEPPER_SHAFT_Y = STEPPER_CENTER_DIST * math.sin(math.radians(STEPPER_ANGLE_DEG))
-# Real 28BYJ-48 geometry: body center is offset 8.0 mm radially outward (along STEPPER_ANGLE_DEG),
-# blue wire cap sits on the far outward side, and the two 35 mm mounting ears are PERPENDICULAR to the offset!
-_s_rad = math.radians(STEPPER_ANGLE_DEG)
-STEPPER_BODY_X = STEPPER_SHAFT_X + STEPPER_SHAFT_OFFSET * math.cos(_s_rad)
-STEPPER_BODY_Y = STEPPER_SHAFT_Y + STEPPER_SHAFT_OFFSET * math.sin(_s_rad)
-STEPPER_EAR_ANGLE_DEG = STEPPER_ANGLE_DEG - 90.0  # perpendicular to shaft-offset axis (30 deg)
-
+# Computed Arm Encoder Shaft Coordinates
 ENC_SHAFT_X = ENC_CENTER_DIST * math.cos(math.radians(ENC_ANGLE_DEG))
 ENC_SHAFT_Y = ENC_CENTER_DIST * math.sin(math.radians(ENC_ANGLE_DEG))
 
@@ -145,7 +123,7 @@ FOOT_COORDS = [
     (BASE_X_MIN + 12.0, BASE_Y_MIN + 12.0),  # bottom-left (-78, -86)
     (52.0, BASE_Y_MIN + 12.0),               # bottom-right (+52, -86)
     (BASE_X_MAX - 12.0, 6.0),                # far-right under d=0° (+94, +6)
-    (BASE_X_MIN + 12.0, BASE_Y_MAX - 12.0),  # top-left near stepper (-78, +70)
+    (BASE_X_MIN + 12.0, BASE_Y_MAX - 12.0),  # top-left (-78, +70)
 ]
 
 OUT_DIR = Path(__file__).resolve().parent
@@ -281,16 +259,7 @@ def build_01_unified_baseplate():
         )
         ticks = tk if ticks is None else (ticks + tk)
 
-    # Raised drop-in mounting seat for 28BYJ-48 (Z = 0..STEPPER_SEAT_Z = 5 mm)
-    # Motor drops cleanly from the TOP into the Ø29 mm opening until its two metal ears
-    # rest flat on this Z=+5 mm seat, lifting the Double-D shaft cleanly into the pinion!
-    stepper_boss = (
-        Pos(STEPPER_BODY_X, STEPPER_BODY_Y, STEPPER_SEAT_Z / 2.0)
-        * Rot(0, 0, STEPPER_EAR_ANGLE_DEG)
-        * (Cylinder(STEPPER_BODY_D / 2.0 + 4.5, STEPPER_SEAT_Z) + Box(STEPPER_EAR_PITCH + 10.0, 11.0, STEPPER_SEAT_Z))
-    )
-
-    part = slab + collar + thrust + ticks + stepper_boss
+    part = slab + collar + thrust + ticks
 
     # --- Cutouts ---
     # 1. Central DUAL 608ZZ bearing seat (2x 7 mm = 14.0 mm stacked inside Z = 1.0..15.0 -> ZERO table wobble!)
@@ -298,21 +267,7 @@ def build_01_unified_baseplate():
     # 2. Central shaft/magnet cup clearance bore right through center (Ø13.2 mm for sturdy Ø11.8 mm bolted nut cup!)
     part -= Pos(0, 0, -1.5) * Cylinder(6.6, 10.0)
 
-    # 3. 28BYJ-48 TOP DROP-IN OPENING (Ø28.8 mm round body cutout + blue wire-cap notch)
-    part -= Pos(STEPPER_BODY_X, STEPPER_BODY_Y, 0.0) * Cylinder((STEPPER_BODY_D + 0.8) / 2.0, 20.0)
-    # Blue plastic wire housing notch on the outer side of the 28BYJ-48 body
-    wire_nx = STEPPER_BODY_X + 14.0 * math.cos(math.radians(STEPPER_ANGLE_DEG))
-    wire_ny = STEPPER_BODY_Y + 14.0 * math.sin(math.radians(STEPPER_ANGLE_DEG))
-    part -= Pos(wire_nx, wire_ny, 0.0) * Rot(0, 0, STEPPER_ANGLE_DEG) * Box(9.0, 17.5, 20.0)
-    # 28BYJ-48 mounting ear M3 through-holes (35 mm apart PERPENDICULAR to the 8.0 mm shaft offset!)
-    # M3x25 bolts pass down through the motor ears -> baseplate -> Part 11 (anti-vibration under-cradle)!
-    _ear_rad = math.radians(STEPPER_EAR_ANGLE_DEG)
-    for d_ear in (-STEPPER_EAR_PITCH / 2.0, STEPPER_EAR_PITCH / 2.0):
-        ex = STEPPER_BODY_X + d_ear * math.cos(_ear_rad)
-        ey = STEPPER_BODY_Y + d_ear * math.sin(_ear_rad)
-        part -= Pos(ex, ey, 0.0) * Cylinder(M3_HOLE_D / 2.0, 20.0)
-
-    # 4. AS5600 #2 arm encoder pinion shaft clearance hole (Ø10.2 mm for sturdy Ø9.4 mm magnet-cup shaft!)
+    # 3. AS5600 #2 arm encoder pinion shaft clearance hole (Ø10.2 mm for sturdy Ø9.4 mm magnet-cup shaft!)
     part -= Pos(ENC_SHAFT_X, ENC_SHAFT_Y, -BASE_THICK / 2.0) * Cylinder(5.1, BASE_THICK + 2.0)
 
     # 5. M3 mounting holes for under-mounted AS5600 #1 cradle (center) and AS5600 #2 cradle (±18.5 mm -> clear of cradle wall!)
@@ -352,8 +307,8 @@ def build_01_unified_baseplate():
     part -= Pos(-66.0, -52.0, -BASE_THICK / 2.0) * Cylinder(14.0, BASE_THICK + 2.0)
     # 8c. Bottom-center pocket (between encoder cradle & bottom-right foot)
     part -= Pos(10.0, -74.0, -BASE_THICK / 2.0) * Cylinder(14.0, BASE_THICK + 2.0)
-    # 8d. Upper-left pocket (between laser, collar & stepper boss)
-    part -= Pos(-46.0, 26.0, -BASE_THICK / 2.0) * Cylinder(11.0, BASE_THICK + 2.0)
+    # 8d. Upper-left lightening pocket (between laser, collar & top-left foot)
+    part -= Pos(-38.0, 44.0, -BASE_THICK / 2.0) * Cylinder(16.0, BASE_THICK + 2.0)
 
     return part
 
@@ -516,26 +471,6 @@ def build_03_sensor_r_diffuser_box():
         local_box -= Pos(dx, 0, 2.0) * Cylinder(M3_HOLE_D / 2.0, 6.0)
 
     return Pos(bx, by, TABLE_DECK_Z) * Rot(0, 0, -150.0) * local_box
-
-
-def build_04_stepper_pinion():
-    """
-    Part 4: 16-tooth m=2.0 Stepper Pinion pressing onto the 28BYJ-48 5 mm Double-D shaft.
-    With the 28BYJ-48 flange seated at Z = +5.0 mm, its Double-D shaft reaches Z = +15.0 mm!
-    Hub extends down to Z = +7.5 mm -> 7.5 mm of rock-solid Double-D engagement!
-    Print orientation: gear face down (flat). ZERO supports!
-    """
-    gear = make_spur_gear(Z_STEPPER_PINION, GEAR_M, TABLE_GEAR_H, z0=TABLE_Z0)
-    hub_h = 8.5  # Z = 7.5 .. 16.0 mm
-    hub = Pos(0, 0, TABLE_Z0 - hub_h / 2.0) * Cylinder(7.0, hub_h)
-    part = gear + hub
-
-    # 28BYJ-48 Double-D shaft socket (Ø5.3 mm cylinder intersected with 3.3 mm flat slab, Z = 7.0..20.0)
-    dd_cyl = Pos(0, 0, 13.5) * Cylinder((STEPPER_SHAFT_D + 0.3) / 2.0, 14.0)
-    dd_box = Pos(0, 0, 13.5) * Box(STEPPER_SHAFT_FLAT + 0.3, STEPPER_SHAFT_D + 2.0, 14.0)
-    part -= (dd_cyl & dd_box)
-
-    return Pos(STEPPER_SHAFT_X, STEPPER_SHAFT_Y, 0.0) * part
 
 
 def build_05_manual_detector_arm():
@@ -778,42 +713,6 @@ def build_10_base_foot(fx: float = 0.0, fy: float = 0.0):
     return Pos(fx, fy, 0.0) * foot
 
 
-def build_11_stepper_under_cradle():
-    """
-    Part 11: Anti-Vibration Bottom Support Cradle for the 28BYJ-48 Stepper Motor!
-    Bolts directly under the baseplate (Z = -5.0 down to -16.5 mm) using the EXACT SAME
-    2x M3x25 mm screws that clamp the motor's top metal ears! Snugly supports the bottom
-    and sides of the Ø28 mm motor can (eliminating vibration & gear-mesh wobble) while
-    leaving a clean notch for the blue plastic wire cap and 2.5 mm clearance above desk.
-    Print orientation: flat bottom on bed. 0% overhang, ZERO supports!
-    """
-    z_top = -BASE_THICK            # -5.0 mm (flush against baseplate underside)
-    z_motor_bot = STEPPER_SEAT_Z - STEPPER_BODY_H  # -14.0 mm (bottom of 28BYJ-48 can)
-    floor_t = 2.5
-    z_bot = z_motor_bot - floor_t  # -16.5 mm (still 2.5 mm clear above desk at Z = -19 mm!)
-    cradle_h = z_top - z_bot       # 11.5 mm tall
-
-    # Build in local coordinates centered at motor body, ears along local X, blue wire cap along local +Y
-    outer_cup = Pos(0, 0, z_bot + cradle_h / 2.0) * Cylinder(STEPPER_BODY_D / 2.0 + 3.0, cradle_h)
-    ear_bar = Pos(0, 0, z_bot + cradle_h / 2.0) * Box(STEPPER_EAR_PITCH + 10.0, 10.5, cradle_h)
-    part = outer_cup + ear_bar
-
-    # Snug circular motor pocket (Ø28.5 mm ID, floor at Z = -14.0 mm -> supports motor bottom!)
-    part -= Pos(0, 0, z_motor_bot + (cradle_h + 1.0) / 2.0) * Cylinder((STEPPER_BODY_D + 0.5) / 2.0, cradle_h + 1.0)
-    # Open side notch along local +Y for the blue plastic wire housing!
-    part -= Pos(0, STEPPER_BODY_D / 2.0 + 1.5, z_motor_bot + (cradle_h + 1.0) / 2.0) * Box(17.5, 10.0, cradle_h + 1.0)
-    # Small center heat-vent / drainage hole in bottom floor
-    part -= Pos(0, 0, z_bot + floor_t / 2.0) * Cylinder(5.0, floor_t + 2.0)
-
-    # 2x M3 through-holes + bottom captive M3 hex nut pockets (35 mm pitch along local X)
-    for dx in (-STEPPER_EAR_PITCH / 2.0, STEPPER_EAR_PITCH / 2.0):
-        part -= Pos(dx, 0, z_bot + cradle_h / 2.0) * Cylinder(M3_HOLE_D / 2.0, cradle_h + 2.0)
-        part -= Pos(dx, 0, z_bot) * hex_prism(M3_NUT_AF, 3.0)
-
-    # Rotate so local X aligns with STEPPER_EAR_ANGLE_DEG (30°) and local +Y aligns with STEPPER_ANGLE_DEG (120°)
-    return Pos(STEPPER_BODY_X, STEPPER_BODY_Y, 0.0) * Rot(0, 0, STEPPER_EAR_ANGLE_DEG) * part
-
-
 # ==============================================================================
 # EXPORT, VALIDATION & MESH PACKING FOR THREE.JS
 # ==============================================================================
@@ -917,17 +816,6 @@ def main():
             "print_rot": (0, 0, 150),
         },
         {
-            "id": "04_stepper_pinion",
-            "label": "28BYJ-48 Stepper Pinion (16T)",
-            "qty": 1,
-            "color": "#8b5cf6",
-            "group": "stepper_pinion",
-            "explode": [-12, 18, 26],
-            "notes": "Press-fits onto 28BYJ-48 5 mm Double-D shaft (3.0:1 drive ratio -> 0.029°/half-step).",
-            "shape": build_04_stepper_pinion(),
-            "print_rot": (180, 0, 0),  # gear face down on bed!
-        },
-        {
             "id": "05_manual_detector_arm",
             "label": "Manual Detector Arm + 36T Sector",
             "qty": 1,
@@ -1004,17 +892,6 @@ def main():
             "shape": build_10_base_foot(FOOT_COORDS[0][0], FOOT_COORDS[0][1]),
             "print_rot": (0, 0, 0),
         },
-        {
-            "id": "11_stepper_under_cradle",
-            "label": "28BYJ-48 Anti-Vibration Under-Cradle",
-            "qty": 1,
-            "color": "#0284c7",
-            "group": "fixed",
-            "explode": [-10, 14, -26],
-            "notes": "Bolts under baseplate with the same 2x M3x25 screws clamping the motor ears; holds motor bottom rigidly to stop vibration.",
-            "shape": build_11_stepper_under_cradle(),
-            "print_rot": (0, 0, -STEPPER_EAR_ANGLE_DEG),
-        },
     ]
 
     report = []
@@ -1076,8 +953,6 @@ def main():
     # Verify key mechanical clearances programmatically
     print("\nMechanical & Optical Verification:")
     print(f"  Optical beam plane Z_BEAM : {Z_BEAM:.1f} mm (Laser, Prism mid, Sensor R slot, Arm slit)")
-    print(f"  Stepper shaft (X, Y)      : ({STEPPER_SHAFT_X:.2f}, {STEPPER_SHAFT_Y:.2f}) mm | Center dist = {STEPPER_CENTER_DIST:.2f} mm (3.0:1)")
-    print(f"  Stepper body (8mm offset) : ({STEPPER_BODY_X:.2f}, {STEPPER_BODY_Y:.2f}) mm")
     print(f"  Arm enc shaft (X, Y)      : ({ENC_SHAFT_X:.2f}, {ENC_SHAFT_Y:.2f}) mm | Center dist = {ENC_CENTER_DIST:.2f} mm (3.0:1)")
     print(f"  Table vs Arm Z clearance  : {TABLE_Z0 - (ARM_Z0 + ARM_THICK):.1f} mm")
 
@@ -1090,10 +965,6 @@ def main():
             "prism_h": PRISM_H_REF,
             "arm_slit_r": ARM_SLIT_R,
             "laser_x": LASER_X,
-            "stepper_shaft": [round(STEPPER_SHAFT_X, 2), round(STEPPER_SHAFT_Y, 2)],
-            "stepper_body": [round(STEPPER_BODY_X, 2), round(STEPPER_BODY_Y, 2)],
-            "stepper_angle": STEPPER_ANGLE_DEG,
-            "stepper_seat_z": STEPPER_SEAT_Z,
             "enc_shaft": [round(ENC_SHAFT_X, 2), round(ENC_SHAFT_Y, 2)],
             "base_thick": BASE_THICK,
             "foot_h": FOOT_H,

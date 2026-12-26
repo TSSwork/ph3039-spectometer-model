@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Automated Prism Optical Rig — Experiments 17 &amp; 18 Design Report</title>
+  <title>Manual USB-Only Prism Spectrometer — Experiments 17 &amp; 18 Optical Simulator &amp; Design Notes</title>
   <style>
     :root {
       --bg: #0c0e12;
@@ -398,12 +398,12 @@
   <div class="container">
     <header>
       <div>
-        <div class="kicker">PH 3039 · Automated Optics Rig Design Report</div>
+        <div class="kicker">PH 3039 · Manual USB-Only Prism Spectrometer</div>
         <h1>Combined Prism Rig for Experiments 17 &amp; 18</h1>
         <p class="subtitle">
-          A compact circular benchtop apparatus that automates <strong>Minimum Deviation (Exp 17)</strong> and
-          <strong>Critical Angle Refractive Index (Exp 18)</strong> on one equilateral glass prism, yielding two
-          independent cross-checked measurements of <em>n</em> at the same laser wavelength.
+          A compact 3D-printed manual mini-spectrometer that digitises <strong>Minimum Deviation (Exp 17)</strong> and
+          <strong>Critical Angle Refractive Index (Exp 18)</strong> on one equilateral glass prism using dual
+          <code>AS5600</code> magnetic encoders and a single Arduino USB cable — no stepper motors or batteries needed.
         </p>
       </div>
       <div class="header-actions">
@@ -509,33 +509,33 @@
         </thead>
         <tbody>
           <tr>
-            <td><strong>Fixed Laser Diode</strong></td>
+            <td><strong>Fixed Laser Diode (KY-008)</strong></td>
             <td>Stationary</td>
-            <td>Provides stable horizontal reference ray (<code>d = 0°</code> when prism removed)</td>
-            <td>Provides narrow collimated incident ray</td>
+            <td>Provides stable horizontal reference ray (<code>d = 0°</code> when prism removed), switched via <code>D6</code> for ambient subtraction</td>
+            <td>Provides narrow collimated 650 nm incident ray</td>
           </tr>
           <tr>
-            <td><strong>Normal-Finder Photodiode</strong></td>
-            <td>Stationary (beside laser)</td>
-            <td>Detects direct back-reflection to auto-zero <code>i = 0°</code></td>
-            <td>Detects direct back-reflection to auto-zero <code>i = 0°</code></td>
+            <td><strong>Pinhole Zeroing Card</strong></td>
+            <td>Stationary (front slot of laser block)</td>
+            <td>Reflects normal beam straight back into the 1.5 mm pinhole to lock <code>i = 0°</code></td>
+            <td>Reflects normal beam straight back into the 1.5 mm pinhole to lock <code>i = 0°</code></td>
           </tr>
           <tr>
-            <td><strong>3D-Printed Prism Table + Motor 1 + AS5600</strong></td>
-            <td>Rotates (sweeps <code>i</code>)</td>
-            <td>Steps prism across <code>30°–70°</code> (dense points near <code>i<sub>m</sub></code>)</td>
-            <td>Sweeps finely across <code>15°–45°</code> to pinpoint <code>i<sub>c</sub></code></td>
+            <td><strong>3D-Printed Prism Table + Dual 608ZZ + AS5600 #1</strong></td>
+            <td>Hand-turned smoothly (sweeps <code>i</code>)</td>
+            <td>Turns smoothly by hand across <code>30°–70°</code> (`0.088°` resolution on I2C <code>A0/A3</code>)</td>
+            <td>Sweeps continuously by hand across <code>15°–45°</code> while logging live to locate <code>i<sub>c</sub></code></td>
           </tr>
           <tr>
-            <td><strong>Sensor R (Large-area solar cell / parallel BPW34)</strong></td>
-            <td>Mounted <em>on</em> rotating plate beside prism base</td>
+            <td><strong>Sensor R (BPW34 #2 + A4 Paper Diffuser Box)</strong></td>
+            <td>Mounted <em>on</em> rotating plate beside prism base (2.0 mm air gap)</td>
             <td>Passive (reads only weak partial Fresnel reflection)</td>
             <td><strong>Main signal:</strong> jumps sharply to plateau at TIR (<code>i ≤ i<sub>c</sub></code>)</td>
           </tr>
           <tr>
-            <td><strong>Detector Arm (1 mm slit + photodiode)</strong></td>
-            <td>Pivots coaxially around table center (Motor 2 or hand-guided)</td>
-            <td><strong>Main signal:</strong> locates exact exit beam direction <code>d</code></td>
+            <td><strong>Manual Detector Arm (1.2 mm slit + BPW34 #1 + 3:1 AS5600 #2)</strong></td>
+            <td>Pivots coaxially around stationary collar</td>
+            <td><strong>Main signal:</strong> locates exact exit beam direction <code>d</code> (`0.029°` geared resolution on I2C <code>A4/A5</code>)</td>
             <td>Optional: confirms transmitted beam fades to zero at <code>i<sub>c</sub></code></td>
           </tr>
         </tbody>
@@ -619,35 +619,25 @@
         </tbody>
       </table>
 
-      <h3>D. Practical ways to build the Detector Arm (Motorized vs. Hand-Guided)</h3>
+      <h3>D. Coaxial Under-Table Mechanical Architecture (Zero Glue, Zero Motors)</h3>
       <div class="two-col">
         <div class="sub-card">
-          <h3>Option 1: Under-Table Collar + Side Gear / Belt</h3>
+          <h3>Coaxial Center Stack (Dual 608ZZ + Bolted Hub)</h3>
           <p>
-            Print a stationary cylindrical collar around Motor 1's shaft on the baseplate. The prism table spins on the
-            shaft <em>inside</em> the collar; the detector arm loops around the <em>outside</em> of the collar, runs
-            underneath the table, and steps up outside the plate edge to laser height.
+            A stationary Ø28 mm cylindrical collar rises from the unified baseplate. Two stacked <code>608ZZ</code>
+            bearings sit inside the collar while a bolted center shaft pin (<code>M3 × 25</code> + side-insert hex nut)
+            clamps the prism table cleanly onto the bearing inner races with zero wobble and carries Magnet #1 directly
+            above <code>AS5600 #1</code> at a fixed <code>1.75 mm</code> air gap.
           </p>
-          <ul>
-            <li><strong>Motorized (2nd stepper):</strong> Belt-driven on a ring bearing (lazy susan); count stepper steps
-              and re-zero on the straight-through beam each session, or mount a second AS5600 on the pulley.</li>
-            <li><strong>Hand-guided (no 2nd motor):</strong> Put a 75° printed gear sector on the arm collar driving a
-              small pinion on an off-center AS5600 (3:1 or 4:1 ratio multiplies resolution!). Leaves the top completely
-              open for inserting/removing the prism.</li>
-          </ul>
         </div>
         <div class="sub-card">
-          <h3>Option 2: Overhead C-Bridge Pivot (Zero Gears)</h3>
+          <h3>Hand-Guided Detector Arm + 3:1 Geared Encoder</h3>
           <p>
-            Print a stationary C-shaped post rising from the unused back quadrant of the baseplate (away from the laser
-            at <code>180°</code> and exit rays at <code>0°–65°</code>) to hold a single pivot pin directly above the
-            prism center (~6 cm clearance).
+            The manual detector arm pivots smoothly around the outside of the stationary collar, staying completely below
+            the prism table so the top stays open for inserting and removing the glass prism. A 36-tooth gear sector on
+            the arm drives a 12-tooth bolted pinion (`M3 × 12` + screw-on cap) above <code>AS5600 #2</code>,
+            multiplying angular resolution 3× to <code>0.029°</code> per count.
           </p>
-          <ul>
-            <li>The arm hangs from the top pin and drops down outside the table edge to laser height.</li>
-            <li>Glue the second AS5600 magnet straight onto the top of the pivot pin for direct 1:1 coaxial angle
-              reading with zero gears, zero backlash, and zero conflict with Motor 1 underneath.</li>
-          </ul>
         </div>
       </div>
     </section>
@@ -695,45 +685,44 @@
       <ol>
         <li>
           <strong>Session Zeroing (No Permanent Mechanical Alignment Needed):</strong>
-          Remove the prism and sweep the arm across the straight-through laser beam to record <code>d = 0°</code>.
-          Place the prism into its 3D-printed pocket and rotate Motor 1 until the back-reflection peaks on the fixed
-          normal-finder photodiode to record <code>i = 0°</code>. Both zeros are referenced directly to the laser beam
-          every session.
+          Remove the prism and centre the arm slit on the straight-through laser beam to record <code>d = 0°</code>.
+          Drop the prism into its 3D-printed pocket and turn the prism table rim by hand until the reflected beam lands
+          squarely back on the white pinhole card at the laser front, then press <code>z</code> (Zero) in the desktop
+          app to lock <code>i = 0°</code> and <code>φ = 0°</code>.
         </li>
         <li>
           <strong>Centring Rule:</strong>
           Incidence angle <code>i</code> depends only on plate rotation, not exact lateral placement. Aligning the
-          midpoint of entry face <code>AB</code> near the rotation axis keeps the laser cleanly on face <code>AB</code>
+          midpoint of entry face <code>AB</code> over the rotation axis keeps the laser cleanly on face <code>AB</code>
           across the entire <code>0°–75°</code> sweep without clipping vertex <code>B</code>.
         </li>
         <li>
           <strong>Correcting Arm Parallax (~1.5°–2.5°):</strong>
-          Because the exit ray leaves face <code>AC</code> slightly offset from the rotation shaft, a bare 1 mm slit at
-          <code>R ≈ 15 cm</code> without a lens sees a ~1.5°–2.5° parallax offset relative to the true ray angle
-          <code>d</code>. Eliminate it either by placing a small convex lens in front of the slit/photodiode (focused
-          at infinity, like a spectrometer telescope) or by applying the known prism-offset geometry correction in
-          Arduino code.
+          Because the exit ray leaves face <code>AC</code> slightly offset from the rotation shaft, a bare 1.2 mm slit at
+          <code>R = 96 mm</code> without a lens sees a small parallax offset relative to the true ray angle
+          <code>d</code>. The PySide6 desktop app applies the exact prism-offset geometry correction live alongside raw
+          angle logging.
         </li>
         <li>
-          <strong>Dual AS5600 Wiring &amp; Peak Fitting:</strong>
-          The AS5600 has a fixed I2C address (<code>0x36</code>). Wire the prism-table AS5600 over I2C (full 12-bit
-          resolution for Exp 18, where table angle dominates accuracy) and read the arm AS5600 via its analog
-          <code>OUT</code> pin or a <code>TCA9548A</code> I2C multiplexer. Fit the weighted centroid of photodiode
-          readings across the 1 mm slit peak to resolve beam center well below the 0.4° slit width.
+          <strong>Dual Digital I2C AS5600 Wiring (3.3V):</strong>
+          Both white <code>AS5600</code> modules share fixed address <code>0x36</code>, so the firmware drives them on
+          two separate I2C buses — open-drain Software I2C on <code>A0/A3</code> (prism table, 1:1) and Hardware I2C on
+          <code>A4/A5</code> (arm pinion, 3:1) — both powered strictly from the Arduino Uno's <code>3.3V</code> pin.
         </li>
         <li>
-          <strong>Stray Light &amp; Wiring Hygiene:</strong>
-          Pulse the laser (subtracting ambient light while off) and add small black printed hoods/tape around Sensor R
-          to reject internal glass reflections. Because the table sweeps less than 90° (never continuously spinning),
-          slack flexible wire is sufficient—no slip ring needed. Add an end-stop switch on the arm for safety.
+          <strong>Ambient Cancellation &amp; Single-USB Power:</strong>
+          The Arduino pulses the KY-008 laser through an NPN transistor on <code>D6</code> (lit minus dark sampling) so
+          room lights cancel automatically. Without motors or external batteries, the entire instrument runs off a single
+          USB-B cable from a laptop.
         </li>
       </ol>
 
       <div class="callout ok">
-        <strong>Recommended 2-Stage Build Order:</strong> Build and calibrate the <strong>Exp 18 table first</strong>
-        (Motor 1, AS5600, laser, normal-finder PD, and plate-mounted Sensor R) to prove angle calibration and measure
-        <code>n<sub>crit</sub></code>. Once working, add the <strong>Exp 17 detector arm</strong> and verify that
-        <code>n<sub>min dev</sub></code> matches <code>n<sub>crit</sub></code> within uncertainty.
+        <strong>Recommended Build &amp; Bench Test Order:</strong> Print the 11 V2 parts (15 pieces), bolt everything
+        together with zero glue (sticking both <code>AS5600</code> boards flat inside their covers with double-sided
+        tape), then verify each subsystem in order with <code>arduino/01_test_laser</code> →
+        <code>02_test_laser_photocells</code> → <code>03_test_dual_as5600</code> → <code>04_spectrometer_full</code>
+        before launching <code>python3 run_gui.py</code>.
       </div>
     </section>
 

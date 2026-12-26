@@ -233,13 +233,12 @@ def main():
         "enable_support": "0",
     }
 
-    # Per-part optimal OrcaSlicer overrides (reused identically for individual/ AND group/)
+    # Per-part optimal OrcaSlicer overrides (Manual USB-Only V2: 11 distinct parts, 15 pieces)
     part_overrides = {
         "01_unified_baseplate": {**common_std, "wall_loops": "2", "top_shell_layers": "3", "bottom_shell_layers": "3", "brim_type": "outer_only", "brim_width": "5"},
         "02_prism_table_gear": {**common_std, "wall_loops": "3", "top_shell_layers": "3", "bottom_shell_layers": "3", "brim_type": "no_brim"},
         "02b_center_shaft_pin": {**common_std, "wall_loops": "4", "top_shell_layers": "4", "bottom_shell_layers": "4", "brim_type": "outer_only", "brim_width": "5"},
         "03_sensor_r_diffuser_box": {**common_std, "wall_loops": "2", "top_shell_layers": "3", "bottom_shell_layers": "3", "brim_type": "no_brim"},
-        "04_stepper_pinion": {**common_std, "wall_loops": "3", "top_shell_layers": "4", "bottom_shell_layers": "4", "brim_type": "no_brim"},
         "05_manual_detector_arm": {**common_std, "wall_loops": "3", "top_shell_layers": "3", "bottom_shell_layers": "3", "brim_type": "no_brim"},
         "06_arm_slit_head": {**common_std, "wall_loops": "2", "top_shell_layers": "3", "bottom_shell_layers": "3", "brim_type": "no_brim"},
         "07_laser_mount_block": {**common_std, "wall_loops": "2", "top_shell_layers": "3", "bottom_shell_layers": "3", "brim_type": "no_brim"},
@@ -247,10 +246,9 @@ def main():
         "08b_pinion_retention_cap": {**common_std, "wall_loops": "4", "top_shell_layers": "4", "bottom_shell_layers": "4", "brim_type": "no_brim"},
         "09_as5600_cradle": {**common_std, "wall_loops": "2", "top_shell_layers": "3", "bottom_shell_layers": "3", "brim_type": "no_brim"},
         "10_base_foot": {**common_std, "wall_loops": "3", "top_shell_layers": "3", "bottom_shell_layers": "3", "brim_type": "no_brim"},
-        "11_stepper_under_cradle": {**common_std, "wall_loops": "3", "top_shell_layers": "3", "bottom_shell_layers": "3", "brim_type": "no_brim"},
     }
 
-    # --- 1. INDIVIDUAL .3mf FILES (12 parts, centered at 125,125 -> strongest layer bonding, zero stringing!) ---
+    # --- 1. INDIVIDUAL .3mf FILES (11 parts, centered at 125,125 -> strongest layer bonding, zero stringing!) ---
     print("Individual .3mf files (cad/3mf_ender6/individual/):")
     for pid, ov in part_overrides.items():
         build_3mf_plate(
@@ -267,22 +265,20 @@ def main():
     plate2 = [
         {"stl": "02_prism_table_gear.stl", "name": "02_prism_table_gear_topopt", "x": 80.0, "y": 170.0, "rot_z_deg": 0.0, "overrides": part_overrides["02_prism_table_gear"]},
         {"stl": "05_manual_detector_arm.stl", "name": "05_manual_detector_arm_topopt", "x": 115.0, "y": 72.0, "rot_z_deg": 0.0, "overrides": part_overrides["05_manual_detector_arm"]},
-        {"stl": "04_stepper_pinion.stl", "name": "04_stepper_pinion_16T", "x": 182.0, "y": 195.0, "rot_z_deg": 0.0, "overrides": part_overrides["04_stepper_pinion"]},
-        {"stl": "08_arm_encoder_pinion.stl", "name": "08_arm_encoder_pinion_12T", "x": 182.0, "y": 140.0, "rot_z_deg": 0.0, "overrides": part_overrides["08_arm_encoder_pinion"]},
+        {"stl": "08_arm_encoder_pinion.stl", "name": "08_arm_encoder_pinion_12T", "x": 182.0, "y": 155.0, "rot_z_deg": 0.0, "overrides": part_overrides["08_arm_encoder_pinion"]},
     ]
     plate3 = [
         {"stl": "07_laser_mount_block.stl", "name": "07_laser_mount_block_topopt", "x": 65.0, "y": 185.0, "rot_z_deg": 0.0, "overrides": part_overrides["07_laser_mount_block"]},
         {"stl": "06_arm_slit_head.stl", "name": "06_arm_slit_head_topopt", "x": 115.0, "y": 185.0, "rot_z_deg": 0.0, "overrides": part_overrides["06_arm_slit_head"]},
         {"stl": "03_sensor_r_diffuser_box.stl", "name": "03_sensor_r_diffuser_box", "x": 175.0, "y": 185.0, "rot_z_deg": 0.0, "overrides": part_overrides["03_sensor_r_diffuser_box"]},
-        {"stl": "11_stepper_under_cradle.stl", "name": "11_stepper_under_cradle", "x": 75.0, "y": 122.0, "rot_z_deg": 0.0, "overrides": part_overrides["11_stepper_under_cradle"]},
-        {"stl": "09_as5600_cradle.stl", "name": "09_as5600_cradle_1", "x": 138.0, "y": 122.0, "rot_z_deg": 0.0, "overrides": part_overrides["09_as5600_cradle"]},
-        {"stl": "09_as5600_cradle.stl", "name": "09_as5600_cradle_2", "x": 188.0, "y": 122.0, "rot_z_deg": 0.0, "overrides": part_overrides["09_as5600_cradle"]},
+        {"stl": "09_as5600_cradle.stl", "name": "09_as5600_cradle_1", "x": 95.0, "y": 122.0, "rot_z_deg": 0.0, "overrides": part_overrides["09_as5600_cradle"]},
+        {"stl": "09_as5600_cradle.stl", "name": "09_as5600_cradle_2", "x": 155.0, "y": 122.0, "rot_z_deg": 0.0, "overrides": part_overrides["09_as5600_cradle"]},
         {"stl": "10_base_foot.stl", "name": "10_base_foot_1", "x": 55.0, "y": 62.0, "rot_z_deg": 0.0, "overrides": part_overrides["10_base_foot"]},
         {"stl": "10_base_foot.stl", "name": "10_base_foot_2", "x": 92.0, "y": 62.0, "rot_z_deg": 0.0, "overrides": part_overrides["10_base_foot"]},
         {"stl": "10_base_foot.stl", "name": "10_base_foot_3", "x": 129.0, "y": 62.0, "rot_z_deg": 0.0, "overrides": part_overrides["10_base_foot"]},
         {"stl": "10_base_foot.stl", "name": "10_base_foot_4", "x": 166.0, "y": 62.0, "rot_z_deg": 0.0, "overrides": part_overrides["10_base_foot"]},
         {"stl": "02b_center_shaft_pin.stl", "name": "02b_center_shaft_pin", "x": 200.0, "y": 62.0, "rot_z_deg": 0.0, "overrides": part_overrides["02b_center_shaft_pin"]},
-        {"stl": "08b_pinion_retention_cap.stl", "name": "08b_pinion_retention_cap", "x": 220.0, "y": 185.0, "rot_z_deg": 0.0, "overrides": part_overrides["08b_pinion_retention_cap"]},
+        {"stl": "08b_pinion_retention_cap.stl", "name": "08b_pinion_retention_cap", "x": 215.0, "y": 122.0, "rot_z_deg": 0.0, "overrides": part_overrides["08b_pinion_retention_cap"]},
     ]
 
     print("\nGrouped .3mf plates (cad/3mf_ender6/group/):")

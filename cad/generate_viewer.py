@@ -177,22 +177,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     <aside>
       <div class="aside-header">
         <h1>LEGO Mini-Spectrometer CAD</h1>
-        <p>build123d STL Assembly · Ender-6 / Anet A8 · Z<sub>beam</sub> = 34 mm</p>
+        <p>Manual USB-Only V2 · 11 Parts (15 Pieces) · Zero Glue · Z<sub>beam</sub> = 34 mm</p>
       </div>
 
       <div class="aside-body">
         <div>
-          <div class="section-title">Drive Mode Tab</div>
-          <div class="btn-grid">
-            <button id="btnModeStepper" type="button" class="active">With Stepper (28BYJ-48)</button>
-            <button id="btnModeManual" type="button">Manual (No Stepper)</button>
-          </div>
-        </div>
-
-        <div>
           <div class="section-title">STL Geometry Variant</div>
           <div class="btn-grid">
-            <button id="btnVarTopOpt" type="button" class="active">TopOpt (SIMP −14%)</button>
+            <button id="btnVarTopOpt" type="button" class="active">TopOpt (SIMP)</button>
             <button id="btnVarStd" type="button">Standard STLs</button>
           </div>
         </div>
@@ -208,7 +200,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           </div>
           <div class="ctrl">
             <div class="ctrl-row">
-              <span id="lblPrismAngle">Prism Table Angle <strong>i</strong> (3:1 Stepper)</span>
+              <span id="lblPrismAngle">Prism Table Angle <strong>i</strong> (Hand-Turned Rim)</span>
               <span id="valI" class="mono">48.6°</span>
             </div>
             <input id="slI" type="range" min="0" max="75" step="0.5" value="48.6" />
@@ -229,7 +221,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             <input id="chkHardware" type="checkbox" checked />
           </div>
           <div class="toggle-line">
-            <span id="lblWiring">Show wiring, Uno &amp; 18650 bench</span>
+            <span id="lblWiring">Show wiring &amp; Arduino Uno (USB-only)</span>
             <input id="chkWiring" type="checkbox" checked />
           </div>
           <div class="toggle-line">
@@ -255,14 +247,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         </div>
 
         <div>
-          <div class="section-title">3D-Printed LEGO Parts (13 STLs)</div>
+          <div class="section-title">3D-Printed Parts (11 STLs · 15 Pieces)</div>
           <div id="partList" class="part-list"></div>
         </div>
       </div>
 
       <div id="inspector" class="inspector">
         <strong>Click any part in the list or 3D view</strong>
-        <span>All 12 STL parts are watertight, fit Anet A8 (max 196×178 mm), and print flat with zero supports.</span>
+        <span>All 11 STL parts (15 pieces) are watertight, fit Anet A8 / Ender-6, print flat with zero supports, and assemble with zero glue.</span>
       </div>
     </aside>
 
@@ -270,7 +262,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <canvas id="viewport"></canvas>
       <div class="hud-top">
         <div class="hud-pill">
-          <span id="hudMode" class="mode-badge">Stepper · 28BYJ-48</span>
+          <span id="hudMode" class="mode-badge manual">Manual · USB-Only V2</span>
           <span id="hudStatus" style="font-weight:600; color: var(--success);">Minimum Deviation (D = 37.2°)</span>
           <span class="mono" style="color:var(--muted);">n = 1.50</span>
           <span id="hudDev" class="mono">d = 37.2°</span>
@@ -330,12 +322,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     const prismTablePivot = new THREE.Group(); // rotates around (0,0,Z) by -i
     const detectorArmPivot = new THREE.Group(); // rotates around (0,0,Z) by -armDeg
-    const stepperPinionPivot = new THREE.Group(); // centered at stepper shaft
-    stepperPinionPivot.position.set(M.stepper_shaft[0], M.stepper_shaft[1], 0);
     const armPinionPivot = new THREE.Group(); // centered at enc shaft
     armPinionPivot.position.set(M.enc_shaft[0], M.enc_shaft[1], 0);
 
-    rootGroup.add(prismTablePivot, detectorArmPivot, stepperPinionPivot, armPinionPivot);
+    rootGroup.add(prismTablePivot, detectorArmPivot, armPinionPivot);
 
     // --- Build CAD Meshes from Embedded build123d Data ---
     const partEntries = [];
@@ -362,10 +352,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       let localOffset = null;
       if (p.group === 'prism_table') parent = prismTablePivot;
       else if (p.group === 'detector_arm') parent = detectorArmPivot;
-      else if (p.group === 'stepper_pinion') {
-        parent = stepperPinionPivot;
-        localOffset = [M.stepper_shaft[0], M.stepper_shaft[1], 0];
-      } else if (p.group === 'arm_pinion') {
+      else if (p.group === 'arm_pinion') {
         parent = armPinionPivot;
         localOffset = [M.enc_shaft[0], M.enc_shaft[1], 0];
       }
@@ -387,7 +374,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       clickableMeshes.push(mesh);
     });
 
-    // --- Off-the-Shelf Hardware Ghost Models (Glass Prism, 608ZZ, 28BYJ-48, AS5600s, KY-008, BPW34s) ---
+    // --- Off-the-Shelf Hardware Ghost Models (Glass Prism, 608ZZ, AS5600s, KY-008, BPW34s) ---
     const hwFixed = new THREE.Group();
     const hwPrism = new THREE.Group();
     const hwArm = new THREE.Group();
@@ -454,82 +441,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     prismNutMesh.position.set(0, 0, -5.2);
     hwPrism.add(prismNutMesh);
 
-    // 3. 28BYJ-48 Stepper Motor dropping into top opening (ears rest on Z = stepper_seat_z = +5 mm!)
-    const stepperHwGroup = new THREE.Group();
-    hwFixed.add(stepperHwGroup);
-    {
-      const seatZ = M.stepper_seat_z || 5.0;
-      const sRad = (M.stepper_angle || 120) * DEG;
-      const earRad = sRad - Math.PI / 2;
-
-      const motorGrp = new THREE.Group();
-      // Main Ø28x19 mm silver steel body hanging from seatZ down to seatZ-19
-      const bodyGeom = new THREE.CylinderGeometry(14, 14, 19, 32);
-      bodyGeom.rotateX(Math.PI / 2);
-      const metalMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.78, roughness: 0.28 });
-      const body = new THREE.Mesh(bodyGeom, metalMat);
-      body.position.set(M.stepper_body[0], M.stepper_body[1], seatZ - 9.5);
-      motorGrp.add(body);
-
-      // Mounting ear plate with real rounded tabs + 2x M3x25 bolts clamping top ears -> baseplate -> under-cradle!
-      const earShape = new THREE.Shape();
-      earShape.moveTo(-17.5, -3.5);
-      earShape.lineTo(17.5, -3.5);
-      earShape.absarc(17.5, 0, 3.5, -Math.PI / 2, Math.PI / 2, false);
-      earShape.lineTo(-17.5, 3.5);
-      earShape.absarc(-17.5, 0, 3.5, Math.PI / 2, 3 * Math.PI / 2, false);
-      [-17.5, 17.5].forEach((hx) => {
-        const h = new THREE.Path();
-        h.absarc(hx, 0, 2.1, 0, Math.PI * 2, true);
-        earShape.holes.push(h);
-      });
-      const ears = new THREE.Mesh(new THREE.ExtrudeGeometry(earShape, { depth: 1.0, bevelEnabled: false }), metalMat);
-      ears.position.set(M.stepper_body[0], M.stepper_body[1], seatZ);
-      ears.rotation.z = earRad;
-      motorGrp.add(ears);
-
-      // Visible M3x25 stainless steel socket bolts + hex nuts clamping the motor & anti-vibration under-cradle!
-      const boltMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2 });
-      [-17.5, 17.5].forEach((dEar) => {
-        const bx = M.stepper_body[0] + dEar * Math.cos(earRad);
-        const by = M.stepper_body[1] + dEar * Math.sin(earRad);
-        // Socket cap head sitting on top of metal ear (Z = seatZ+1 .. seatZ+4)
-        const headG = new THREE.CylinderGeometry(2.75, 2.75, 3.0, 16);
-        headG.rotateX(Math.PI / 2);
-        const head = new THREE.Mesh(headG, boltMat);
-        head.position.set(bx, by, seatZ + 2.5);
-        motorGrp.add(head);
-        // Threaded M3x25 shaft going straight through ear -> baseplate -> bottom under-cradle!
-        const shankG = new THREE.CylinderGeometry(1.5, 1.5, 24.0, 12);
-        shankG.rotateX(Math.PI / 2);
-        const shank = new THREE.Mesh(shankG, boltMat);
-        shank.position.set(bx, by, seatZ - 11.0);
-        motorGrp.add(shank);
-        // Captive M3 hex nut seated inside bottom of under-cradle (Z = -16.5..-14.0)
-        const nutG = new THREE.CylinderGeometry(3.2, 3.2, 2.5, 6);
-        nutG.rotateX(Math.PI / 2);
-        const nut = new THREE.Mesh(nutG, boltMat);
-        nut.position.set(bx, by, -15.2);
-        motorGrp.add(nut);
-      });
-
-      // Blue plastic wire housing on far outward edge of motor body
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(7, 15, 17), new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.4 }));
-      cap.position.set(M.stepper_body[0] + 13.5 * Math.cos(sRad), M.stepper_body[1] + 13.5 * Math.sin(sRad), seatZ - 9.5);
-      cap.rotation.z = sRad;
-      motorGrp.add(cap);
-
-      // Protruding Ø5 mm brass/steel Double-D output shaft rising from seatZ up to seatZ + 10 mm!
-      const shaftGeom = new THREE.CylinderGeometry(2.5, 2.5, 10, 16);
-      shaftGeom.rotateX(Math.PI / 2);
-      const shaft = new THREE.Mesh(shaftGeom, new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.85, roughness: 0.2 }));
-      shaft.position.set(M.stepper_shaft[0], M.stepper_shaft[1], seatZ + 5.0);
-      motorGrp.add(shaft);
-
-      stepperHwGroup.add(motorGrp);
-    }
-
-    // 4. 2x Purple AS5600 PCBs + Black Square Hall IC Chips + Spinning Red/Blue Diametric Magnets (2.0 mm air gap!)
+    // 3. 2x White AS5600 PCBs + Black Square Hall IC Chips + Spinning Red/Blue Diametric Magnets (1.75 mm air gap)
     function makeDiametricMagnet() {
       const mg = new THREE.Group();
       // Half Red (North pole) + Half Blue (South pole) Ø6 x 2.5 mm disc magnet!
@@ -654,12 +566,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       return m;
     }
 
-    // Bench layout coordinates (all resting at deskZ = -19 mm, left/rear of baseplate X < -105 mm)
+    // Bench layout coordinates (all resting at deskZ, left of baseplate — pure USB-only power!)
     const bbPos = [-142, 12, deskZ];       // 400-pt Breadboard (83 x 55 x 9 mm)
     const unoPos = [-148, -62, deskZ];     // Arduino Uno R3 (69 x 53 x 12 mm)
-    const ulnPos = [-132, 68, deskZ];      // ULN2003 Stepper Driver (35 x 32 mm)
-    const buckPos = [-182, 68, deskZ];     // LM2596 5V Buck Converter (43 x 21 mm)
-    const batPos = [-218, 12, deskZ];      // 2x 18650 Dual Battery Holder (77 x 41 x 21 mm)
 
     // 1. 400-pt Mini Breadboard + LM358 DIP-8 + Buzzer + JST-XH 2.54mm Headers
     {
@@ -714,65 +623,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       wiringBench.add(lbl);
     }
 
-    // 3. ULN2003 + LM2596 + 2x 18650 (only needed in Stepper mode! Hidden in Manual USB-Only mode!)
-    const stepperWiringGroup = new THREE.Group();
-    wiringBench.add(stepperWiringGroup);
-
-    // 3a. ULN2003 Stepper Driver Board (with white JST-XH 5P socket)
-    {
-      const pcb = new THREE.Mesh(new THREE.BoxGeometry(35, 32, 2), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.4 }));
-      pcb.position.set(ulnPos[0], ulnPos[1], deskZ + 2);
-      stepperWiringGroup.add(pcb);
-      const jst5 = new THREE.Mesh(new THREE.BoxGeometry(6, 15, 7), new THREE.MeshStandardMaterial({ color: 0xfef9c3 }));
-      jst5.position.set(ulnPos[0] + 13, ulnPos[1], deskZ + 6.5);
-      stepperWiringGroup.add(jst5);
-      const lbl = makeLabelSprite('ULN2003 Driver', '#15803d');
-      lbl.scale.set(34, 8, 1);
-      lbl.position.set(ulnPos[0], ulnPos[1], deskZ + 17);
-      stepperWiringGroup.add(lbl);
-    }
-
-    // 4. LM2596 5V Buck Converter (7.4-8.4V -> 5.0V for Stepper Only!)
-    {
-      const pcb = new THREE.Mesh(new THREE.BoxGeometry(42, 22, 2), new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.4 }));
-      pcb.position.set(buckPos[0], buckPos[1], deskZ + 2);
-      stepperWiringGroup.add(pcb);
-      const ind = new THREE.Mesh(new THREE.BoxGeometry(11, 11, 7), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
-      ind.position.set(buckPos[0] - 4, buckPos[1], deskZ + 6.5);
-      stepperWiringGroup.add(ind);
-      const lbl = makeLabelSprite('LM2596 5V Buck', '#1d4ed8');
-      lbl.scale.set(34, 8, 1);
-      lbl.position.set(buckPos[0], buckPos[1], deskZ + 17);
-      stepperWiringGroup.add(lbl);
-    }
-
-    // 5. 2x 18650 Dual Li-Ion Battery Casing (7.4V - 8.4V)
-    {
-      const caseBox = new THREE.Mesh(new THREE.BoxGeometry(42, 77, 16), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 }));
-      caseBox.position.set(batPos[0], batPos[1], deskZ + 8);
-      stepperWiringGroup.add(caseBox);
-      [-10, 10].forEach((dx) => {
-        const cellG = new THREE.CylinderGeometry(9, 9, 65, 20);
-        const cell = new THREE.Mesh(cellG, new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3, metalness: 0.2 }));
-        cell.position.set(batPos[0] + dx, batPos[1], deskZ + 12);
-        stepperWiringGroup.add(cell);
-      });
-      const lbl = makeLabelSprite('2× 18650 (7.4–8.4V)', '#0369a1');
-      lbl.scale.set(42, 8.5, 1);
-      lbl.position.set(batPos[0], batPos[1], deskZ + 28);
-      stepperWiringGroup.add(lbl);
-    }
-
-    // --- Static 3D Wiring Harnesses (Under-Base Routing -> Rear-Left Exit -> JST-XH!) ---
-    const exitPt = [-88, 30, -10]; // Rear-left baseplate cable exit!
-    // 28BYJ-48 JST-XH 5P ribbon -> ULN2003 (stepper mode only)
-    addTube(stepperWiringGroup, [
-      [M.stepper_body[0] - 10, M.stepper_body[1] + 10, -4],
-      [-86, 62, -10],
-      [ulnPos[0] + 13, ulnPos[1], deskZ + 8],
-    ], 0x38bdf8, 1.8);
-
-    // AS5600 #1 (Center I2C 4-wire) -> plugs straight onto downward male pins underneath cradle -> Breadboard JST 4P
+    // --- Static 3D Wiring Harnesses (Under-Base Routing -> Rear-Left Exit -> Breadboard!) ---
+    // AS5600 #1 (Center Prism I2C A0/A3) -> plugs onto downward pins underneath cradle -> Breadboard
     addTube(wiringBench, [
       [6.8, 0, zPcbCtr - 14],
       [-28, 10, deskZ + 5],
@@ -780,7 +632,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       [bbPos[0] + 22, bbPos[1] + 30, deskZ + 13],
     ], 0xa855f7, 1.3);
 
-    // AS5600 #2 (Arm Encoder 3-wire) -> plugs straight onto downward male pins underneath cradle #2 -> Breadboard JST 4P
+    // AS5600 #2 (Arm Encoder I2C A4/A5) -> plugs onto downward pins underneath cradle #2 -> Breadboard
     addTube(wiringBench, [
       [M.enc_shaft[0], M.enc_shaft[1] - 6.8, zPcbCtr - 14],
       [-65, -40, deskZ + 5],
@@ -788,7 +640,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       [bbPos[0] + 22, bbPos[1] + 18, deskZ + 13],
     ], 0xec4899, 1.2);
 
-    // KY-008 Laser 2-wire -> drops through new baseplate hole at (-86.5, 0) -> under base -> Breadboard JST 2P
+    // KY-008 Laser 2-wire -> drops through baseplate slot -> under base -> Breadboard
     addTube(wiringBench, [
       [M.laser_x - 10, 0, M.z_beam - 2],
       [M.laser_x - 10.5, 0, -10],
@@ -796,15 +648,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       [bbPos[0] + 22, bbPos[1] + 6, deskZ + 13],
     ], 0xef4444, 1.0);
 
-    // 2x 18650 -> LM2596 Buck (Red +7.4V, Black GND) -> ULN2003 (5V) + Common GND to Breadboard (stepper mode only)
-    addTube(stepperWiringGroup, [[batPos[0] + 6, batPos[1] + 38, deskZ + 12], [buckPos[0] - 18, buckPos[1], deskZ + 6]], 0xdc2626, 1.3);
-    addTube(stepperWiringGroup, [[batPos[0] - 6, batPos[1] + 38, deskZ + 12], [buckPos[0] - 18, buckPos[1] - 5, deskZ + 5]], 0x334155, 1.3);
-    addTube(stepperWiringGroup, [[buckPos[0] + 20, buckPos[1] + 3, deskZ + 6], [ulnPos[0] - 15, ulnPos[1] + 3, deskZ + 6]], 0xf97316, 1.2);
-    addTube(stepperWiringGroup, [[buckPos[0] + 20, buckPos[1] - 4, deskZ + 5], [ulnPos[0] - 15, ulnPos[1] - 4, deskZ + 5], [bbPos[0] - 18, bbPos[1] + 34, deskZ + 10]], 0x475569, 1.1);
-
-    // Breadboard <-> Arduino Uno jumper bundle (A0, A1, A2, A4/A5, D6, D7, 5V, GND) & ULN2003 D8-D11
+    // Breadboard <-> Arduino Uno jumper bundle (A0/A3, A4/A5, A1, A2, D6, D7, 3.3V, 5V, GND)
     addTube(wiringBench, [[bbPos[0], bbPos[1] - 38, deskZ + 11], [unoPos[0] + 8, unoPos[1] + 22, deskZ + 11]], 0xfacc15, 2.0);
-    addTube(stepperWiringGroup, [[ulnPos[0] - 6, ulnPos[1] - 14, deskZ + 6], [-110, -10, deskZ + 10], [unoPos[0] + 20, unoPos[1] + 22, deskZ + 11]], 0x22c55e, 1.5);
 
     // Dynamic flexing wires for BPW34 #1 (OUTWARD from Arm Head spout) and BPW34 #2 (OUTWARD from Diffuser Box spout!)
     let dynWireArm = null;
@@ -906,9 +751,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         el.valArm.textContent = `${state.armDeg.toFixed(1)}°`;
       }
 
-      // Rotate kinematic assemblies (3:1 gear ratios!)
+      // Rotate kinematic assemblies (hand-turned prism rim + 3:1 arm encoder pinion)
       prismTablePivot.rotation.z = -iRad;
-      stepperPinionPivot.rotation.z = +iRad * 3.0; // counter-rotates 3:1!
       detectorArmPivot.rotation.z = -state.armDeg * DEG;
       armPinionPivot.rotation.z = +state.armDeg * DEG * 3.0; // counter-rotates 3:1!
       if (wiringBench.visible) updateDynamicWires(iRad, state.armDeg * DEG);
@@ -1061,14 +905,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (hits.length > 0) selectPart(hits[0].object.userData.partId);
     });
 
-    // --- UI State & Part List ---
-    const STEPPER_ONLY_IDS = new Set(['04_stepper_pinion', '11_stepper_under_cradle']);
-    const state = { driveMode: 'stepper', variant: 'topopt', selectedId: null, explode: 0, iDeg: 48.6, armDeg: 37.2, autoTrack: true, showLaser: true, animating: false, lastT: 0 };
+    // --- UI State & Part List (Manual USB-Only V2) ---
+    const state = { variant: 'topopt', selectedId: null, explode: 0, iDeg: 48.6, armDeg: 37.2, autoTrack: true, showLaser: true, animating: false, lastT: 0 };
     const el = {
-      btnModeStepper: document.getElementById('btnModeStepper'), btnModeManual: document.getElementById('btnModeManual'),
       btnVarTopOpt: document.getElementById('btnVarTopOpt'), btnVarStd: document.getElementById('btnVarStd'),
-      lblPrismAngle: document.getElementById('lblPrismAngle'), lblWiring: document.getElementById('lblWiring'),
-      hudMode: document.getElementById('hudMode'),
       slExplode: document.getElementById('slExplode'), valExplode: document.getElementById('valExplode'),
       slI: document.getElementById('slI'), valI: document.getElementById('valI'),
       slArm: document.getElementById('slArm'), valArm: document.getElementById('valArm'),
@@ -1099,14 +939,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (found) {
         const s = found.spec;
         const folder = state.variant === 'topopt' ? 'cad/stl_topopt/' : 'cad/stl/';
-        const skipNote = (state.driveMode === 'manual' && found.stepperOnly) ? ' · <b>Not needed in Manual mode!</b>' : '';
-        el.inspector.innerHTML = `<strong>${s.label} (Qty: ${s.qty} · ${s.bbox_mm.join(' × ')} mm · ${partVolLabel(s)})</strong><span>${s.notes} · File: <code>${folder}${s.id}.stl</code>${skipNote}</span>`;
+        el.inspector.innerHTML = `<strong>${s.label} (Qty: ${s.qty} · ${s.bbox_mm.join(' × ')} mm · ${partVolLabel(s)})</strong><span>${s.notes} · File: <code>${folder}${s.id}.stl</code></span>`;
       }
     }
 
     partEntries.forEach((entry) => {
       const { spec, mesh } = entry;
-      entry.stepperOnly = STEPPER_ONLY_IDS.has(spec.id);
       entry.userVisible = true;
       const row = document.createElement('div');
       row.className = 'part-item';
@@ -1124,51 +962,20 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       entry.cbEl.addEventListener('click', (e) => {
         e.stopPropagation();
         entry.userVisible = entry.cbEl.checked;
-        mesh.visible = entry.userVisible && !(state.driveMode === 'manual' && entry.stepperOnly);
+        mesh.visible = entry.userVisible;
       });
       row.addEventListener('click', () => selectPart(spec.id));
       el.partList.appendChild(row);
     });
 
     function refreshPartRows() {
-      const isManual = state.driveMode === 'manual';
       partEntries.forEach((entry) => {
-        const { spec, mesh, geomStd, geomTopOpt, dimEl, rowEl, cbEl, stepperOnly } = entry;
+        const { spec, mesh, geomStd, geomTopOpt, dimEl } = entry;
         mesh.geometry = (state.variant === 'topopt' && geomTopOpt) ? geomTopOpt : geomStd;
-        const omitted = isManual && stepperOnly;
-        mesh.visible = entry.userVisible && !omitted;
-        cbEl.checked = entry.userVisible && !omitted;
-        cbEl.disabled = omitted;
-        rowEl.classList.toggle('muted-part', omitted);
+        mesh.visible = entry.userVisible;
         const badge = (state.variant === 'topopt' && spec.saved_pct) ? ` · TopOpt −${spec.saved_pct}%` : '';
-        const modeTag = omitted ? ' · Skipped (Manual)' : '';
-        dimEl.textContent = `${spec.bbox_mm[0]}×${spec.bbox_mm[1]}×${spec.bbox_mm[2]} mm · ×${spec.qty}${badge}${modeTag}`;
+        dimEl.textContent = `${spec.bbox_mm[0]}×${spec.bbox_mm[1]}×${spec.bbox_mm[2]} mm · ×${spec.qty}${badge}`;
       });
-    }
-
-    function setDriveMode(mode) {
-      state.driveMode = mode;
-      const isStepper = mode === 'stepper';
-      el.btnModeStepper.classList.toggle('active', isStepper);
-      el.btnModeManual.classList.toggle('active', !isStepper);
-      stepperHwGroup.visible = isStepper;
-      stepperWiringGroup.visible = isStepper;
-      el.lblPrismAngle.innerHTML = isStepper
-        ? 'Prism Table Angle <strong>i</strong> (3:1 Stepper)'
-        : 'Prism Table Angle <strong>i</strong> (Hand-Turned Rim)';
-      el.lblWiring.textContent = isStepper
-        ? 'Show wiring, Uno & 18650 bench'
-        : 'Show wiring & Uno (USB-only bench)';
-      el.hudMode.textContent = isStepper ? 'Stepper · 28BYJ-48' : 'Manual · USB-Only';
-      el.hudMode.classList.toggle('manual', !isStepper);
-      refreshPartRows();
-      if (state.selectedId) {
-        selectPart(state.selectedId);
-      } else {
-        el.inspector.innerHTML = isStepper
-          ? '<strong>Stepper Mode (28BYJ-48 + ULN2003 + 2× 18650)</strong><span>Automated 3:1 prism sweep (0.029°/half-step) + AS5600 #1 angle feedback. All 12 printed STLs installed.</span>'
-          : '<strong>Manual Mode (No Stepper · USB-Only Power!)</strong><span>Drops 28BYJ-48, ULN2003, LM2596, 2× 18650, Part 04 &amp; Part 11. Rotate the 48T prism rim freely by hand on dual 608ZZ bearings while AS5600 #1 reads i at 0.088°!</span>';
-      }
     }
 
     function setVariant(v) {
@@ -1179,15 +986,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (state.selectedId) selectPart(state.selectedId);
       else {
         el.inspector.innerHTML = v === 'topopt'
-          ? '<strong>Viewing SIMP Topology-Optimized Kit (cad/stl_topopt/)</strong><span>Smooth FEA organic trusses + 55° diamond stems · ~124 g PLA at 15% infill · 0 supports · drop-in compatible with cad/stl/.</span>'
-          : '<strong>Viewing Standard Kit (cad/stl/)</strong><span>All 12 STL parts are watertight, fit Ender-6 &amp; Anet A8 (max 196×180 mm), and print flat with zero supports.</span>';
+          ? '<strong>SIMP Topology-Optimized Kit (cad/stl_topopt/)</strong><span>11 watertight parts (15 pieces) · 0 supports, 0 glue · runs off a single Arduino USB cable.</span>'
+          : '<strong>Standard CAD Kit (cad/stl/)</strong><span>11 watertight parts (15 pieces), fits Anet A8 &amp; Ender-6 (196×180 mm), prints flat with zero supports.</span>';
       }
     }
-    el.btnModeStepper.addEventListener('click', () => setDriveMode('stepper'));
-    el.btnModeManual.addEventListener('click', () => setDriveMode('manual'));
     el.btnVarTopOpt.addEventListener('click', () => setVariant('topopt'));
     el.btnVarStd.addEventListener('click', () => setVariant('standard'));
-    setDriveMode('stepper');
     setVariant('topopt');
 
     el.slExplode.addEventListener('input', (e) => { state.explode = +e.target.value; el.valExplode.textContent = `${state.explode}%`; updateKinematicsAndRays(); });

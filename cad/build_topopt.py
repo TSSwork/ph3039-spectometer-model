@@ -430,27 +430,11 @@ def _build_clean_01_baseplate_blank():
         tk = Pos(r_mid * math.cos(a), r_mid * math.sin(a), 0.4) * Rot(0, 0, -deg) * Box(t_len, t_w, 0.8)
         ticks = tk if ticks is None else (ticks + tk)
 
-    stepper_boss = (
-        Pos(bs.STEPPER_BODY_X, bs.STEPPER_BODY_Y, bs.STEPPER_SEAT_Z / 2.0)
-        * Rot(0, 0, bs.STEPPER_EAR_ANGLE_DEG)
-        * (Cylinder(bs.STEPPER_BODY_D / 2.0 + 4.5, bs.STEPPER_SEAT_Z) + Box(bs.STEPPER_EAR_PITCH + 10.0, 11.0, bs.STEPPER_SEAT_Z))
-    )
-
-    part = slab + collar + thrust + ticks + stepper_boss
+    part = slab + collar + thrust + ticks
 
     # Exact functional cutouts (identical to build_spectrometer.py!)
     part -= Pos(0, 0, 1.0 + (2.0 * bs.BEARING_H + 1.0) / 2.0) * Cylinder((bs.BEARING_OD + bs.CLEARANCE_PRESS * 2) / 2.0, 2.0 * bs.BEARING_H + 1.0)
     part -= Pos(0, 0, -1.5) * Cylinder(6.6, 10.0)
-    part -= Pos(bs.STEPPER_BODY_X, bs.STEPPER_BODY_Y, 0.0) * Cylinder((bs.STEPPER_BODY_D + 0.8) / 2.0, 20.0)
-    wire_nx = bs.STEPPER_BODY_X + 14.0 * math.cos(math.radians(bs.STEPPER_ANGLE_DEG))
-    wire_ny = bs.STEPPER_BODY_Y + 14.0 * math.sin(math.radians(bs.STEPPER_ANGLE_DEG))
-    part -= Pos(wire_nx, wire_ny, 0.0) * Rot(0, 0, bs.STEPPER_ANGLE_DEG) * Box(9.0, 17.5, 20.0)
-
-    _ear_rad = math.radians(bs.STEPPER_EAR_ANGLE_DEG)
-    for d_ear in (-bs.STEPPER_EAR_PITCH / 2.0, bs.STEPPER_EAR_PITCH / 2.0):
-        ex = bs.STEPPER_BODY_X + d_ear * math.cos(_ear_rad)
-        ey = bs.STEPPER_BODY_Y + d_ear * math.sin(_ear_rad)
-        part -= Pos(ex, ey, 0.0) * Cylinder(bs.M3_HOLE_D / 2.0, 20.0)
 
     part -= Pos(bs.ENC_SHAFT_X, bs.ENC_SHAFT_Y, -bs.BASE_THICK / 2.0) * Cylinder(5.1, bs.BASE_THICK + 2.0)
 
@@ -544,9 +528,7 @@ def build_topopt_01_baseplate():
     solid = np.zeros((nely, nelx), dtype=bool)
     # 1. Center bearing collar + AS5600 #1 cradle ears (Y = ±18.5)
     solid |= (np.hypot(XX, YY) <= 21.5) | ((np.abs(XX) <= 13.5) & (np.abs(YY) <= 24.0))
-    # 2. Stepper motor drop-in boss & perpendicular ears
-    solid |= (np.hypot(XX - bs.STEPPER_BODY_X, YY - bs.STEPPER_BODY_Y) <= 24.0)
-    # 3. AS5600 #2 arm encoder cradle & ears (X = ENC_SHAFT_X ± 18.5)
+    # 2. AS5600 #2 arm encoder cradle & ears (X = ENC_SHAFT_X ± 18.5)
     solid |= ((np.abs(XX - bs.ENC_SHAFT_X) <= 24.5) & (np.abs(YY - bs.ENC_SHAFT_Y) <= 14.5))
     # 4. Fixed laser mount block + widened M3 holes (Y = ±16.5) + wire slot
     solid |= ((XX <= -60.0) & (np.abs(YY) <= 23.0))
@@ -576,8 +558,8 @@ def build_topopt_01_baseplate():
             for dy in (-1, 0, 1):
                 fixed.append((nx + dx, ny + dy))
 
-    # Multi-load-case FEA: builds strong organic ribs from Center <-> Stepper <-> Laser <-> Feet <-> Protractor!
-    lc1 = [(*to_node(0, 0), 0.7, -1.0), (*to_node(bs.STEPPER_BODY_X, bs.STEPPER_BODY_Y), -0.9, -0.5)]
+    # Multi-load-case FEA: builds strong organic ribs from Center <-> Laser <-> Feet <-> Protractor!
+    lc1 = [(*to_node(0, 0), 0.7, -1.0), (*to_node(-36, 48), -0.8, -0.5)]
     lc2 = [(*to_node(bs.LASER_X, 0), 1.0, 0.25), (*to_node(98, -45), -0.6, 0.9)]
     lc3 = [(*to_node(bs.ENC_SHAFT_X, bs.ENC_SHAFT_Y), 0.8, 0.6), (*to_node(0, 0), -0.6, 0.8)]
     lc4 = [(*to_node(50, -88), 0.5, 1.0), (*to_node(0, 0), -0.5, -1.0)]
@@ -727,12 +709,10 @@ def main():
     passthrough_ids = [
         ("02b_center_shaft_pin", 1),
         ("03_sensor_r_diffuser_box", 1),
-        ("04_stepper_pinion", 1),
         ("08_arm_encoder_pinion", 1),
         ("08b_pinion_retention_cap", 1),
         ("09_as5600_cradle", 2),
         ("10_base_foot", 4),
-        ("11_stepper_under_cradle", 1),
     ]
 
     results = []
@@ -791,7 +771,7 @@ def main():
         })
 
     tot_saved = (1.0 - tot_opt / tot_orig) * 100.0
-    print(f"\nTOTAL KIT VOLUME (all 17 pieces): {tot_orig:.1f} -> {tot_opt:.1f} cm3 (-{tot_saved:.1f}%)")
+    print(f"\nTOTAL KIT VOLUME (all 15 pieces): {tot_orig:.1f} -> {tot_opt:.1f} cm3 (-{tot_saved:.1f}%)")
     print(f"Est. PLA mass at 15% infill: ~{tot_opt * 0.52 * 1.24:.0f} g (fits Ender-6 & Anet A8, 0 supports)")
 
     with open(TOPOPT_DIR / "topopt_report.json", "w") as f:
