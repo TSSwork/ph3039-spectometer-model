@@ -1,24 +1,33 @@
-# Beginner Voiceover Script — PH 3039 LEGO Mini-Spectrometer V2 (108 Seconds)
+# Beginner Voiceover Script — PH 3039 LEGO Mini-Spectrometer V2 (126 Seconds)
 
-Speak at a calm, clear pace with roughly one second of pause between chapters. Record as `.wav` or `.mp3` (or generate via TTS) and send back anytime to sync directly to the video timeline.
+Speak at a calm, clear pace with roughly one second of pause between numbered sections. Record as `.wav` or `.mp3` (or generate via TTS) and send back anytime to sync directly to the video timeline.
 
-1. **[0:00 – 0:12 · Hook & Solution]**
-   Classic pin-and-protractor prism practicals take nearly an hour and top out at half a degree. This is a five-thousand-rupee, 3D-printed digital spectrometer that logs full Snell and critical-angle curves directly to your laptop.
+1. **[0:00 – 0:16 · Why We Built This]**
+   Ever wonder how strongly glass bends light? That number is called refractive index — it powers camera lenses, fiber optics, and Physics Practicals Seventeen and Eighteen. Traditional lab spectrometers cost over one hundred fifty thousand rupees, and pin-on-paper classroom practicals take an hour with half-a-degree eye error. So we built an open-source, 3D-printed LEGO spectrometer any student can assemble for five thousand rupees and plug straight into a laptop.
 
-2. **[0:12 – 0:25 · Color-Coded Kit]**
-   Everything snaps together from thirteen printable parts — one hundred thirty-nine grams of PLA, zero supports, and zero glue. Matte black holds the optics flat at thirty-four millimeters; the white gear carries the glass prism; the blue arm tracks the exit ray; and the red-orange pinion triples the angular resolution.
+2. **[0:16 – 0:30 · What You Need — Modules & Color-Coded Parts]**
+   You only need three off-the-shelf electronic modules — two AS5600 magnetic angle sensors with magnets, one KY-008 red laser module, and two BPW34 photodiodes — plus two six-zero-eight bearings, nineteen M3 screws, and one hundred thirty-nine grams of color-coded PLA. Matte black forms the flat frame and mounts, white is the prism gear, blue is the detector arm, and red-orange is the high-precision encoder pinion.
 
-3. **[0:25 – 0:49 · Zero-Glue 3D Assembly]**
-   Start at the center: drop two six-zero-eight bearings into the collar, slide the bearing sleeve up from underneath with an M3 hex nut in its side slot, and clamp the white prism table down with one M3-by-twenty-five bolt — zero wobble. Next, seat the blue arm on the collar and lock the red-orange pinion underneath with its screw-on hex cap and one M3-by-twelve bolt. Finish by bolting the laser bay, slit head, Sensor R diffuser box, and both identical magnetic encoder cradles underneath.
+3. **[0:30 – 0:40 · Assembly Step 1 — Prism Core & Under-Base Nut Sleeve]**
+   Start with the empty black baseplate. Drop two six-zero-eight bearings into the center collar. Now flip underneath: slide a gold M3 hex nut into the open side slot of the bearing sleeve, press Magnet One into its bottom pocket, and push the sleeve up through both bearings. Flip back to the top, drop on the white prism table, and tighten one M3-by-twenty-five bolt flush below the prism — zero wobble.
 
-4. **[0:49 – 1:01 · Wiring & Pinhole Zero]**
-   Power both AS5600 encoders from the Arduino's three-point-three volt pin, wire the two BPW34 photodiodes through the LM358 amplifier, and plug in a single USB cable. Now rotate the prism until the red laser spot reflects straight back onto the pinhole card — that locks normal incidence at zero degrees.
+4. **[0:40 – 0:50 · Assembly Step 2 — Blue Arm & Zero-Glue Red Pinion]**
+   Seat the cobalt blue detector arm onto the collar, then drop the red-orange pinion down into mesh with its three-to-one gear teeth. Looking underneath again, slide an M3 nut and Magnet Two into the screw-on hex cap, snap it onto the pinion's drive lugs, and clamp it with one M3-by-twelve bolt — zero glue, and completely removable.
 
-5. **[1:01 – 1:17 · Desktop Studio App]**
-   Launch the Python PySide6 Studio app and click Connect. Check that all sensors turn green, click Set Prism Zero and Set Arm Zero, and watch the live prism dial and Snell graph respond in real time.
+5. **[0:50 – 0:59 · Assembly Step 3 — Under-Base Encoders & Corner Feet]**
+   Stay underneath the baseplate. Drop both white AS5600 circuit boards into the two identical black cradles so their yellow pin headers poke cleanly through the bottom slots. Bolt both cradles straight under the two spinning magnets for an exact one-point-seven-five millimeter air gap, then bolt on all four corner feet.
 
-6. **[1:17 – 1:37 · Running Experiments 17 & 18]**
-   For Experiment Seventeen, rotate the prism across thirty to sixty degrees and track the refracted beam with the blue arm. Our real lab run fitted Snell's law to an R-squared of zero point nine seven six, locking minimum deviation at thirty-six point seven three degrees and refractive index at one point four nine five. For Experiment Eighteen, sweep down past twenty-seven point nine degrees: the exit beam vanishes and flips straight onto Sensor R in total internal reflection, cross-checking the same crown glass within zero point eight percent.
+6. **[0:59 – 1:08 · Assembly Step 4 — Optical Modules & Glass Prism]**
+   Flip back to the top. Bolt down the laser block, slide the KY-008 laser board right into the open rear bay, and slip the white pinhole card into the front slot. Bolt on the arm slit head and drop BPW34 number one straight in from above. Attach the Sensor R box with its white paper diffuser and BPW34 number two, then set the forty-millimeter glass prism into the white pocket — every optical component sits dead-flat at thirty-four millimeters.
 
-7. **[1:37 – 1:48 · Recap]**
-   Print one hundred thirty-nine grams. Bolt with zero glue. Zero on the pinhole. Measure refractive index like a modern physics lab.
+7. **[1:08 – 1:20 · Wiring & Pinhole Zero Calibration]**
+   Power both AS5600 sensors from the Arduino's three-point-three volt pin, connect the two photodiodes through the LM358 amplifier, and plug in one USB cable. Rotate the prism until the red laser spot reflects straight back onto the pinhole card — locking normal incidence at zero degrees.
+
+8. **[1:20 – 1:36 · Desktop Studio App]**
+   Launch the Python PySide6 Studio app and click Connect. Once every sensor badge turns green, click Set Prism Zero and Set Arm Zero, and watch the live prism dial and Snell graph update in real time.
+
+9. **[1:36 – 1:56 · Running Experiments 17 & 18]**
+   For Experiment Seventeen, turn the white prism table across thirty to sixty degrees and track the exit beam with the blue arm. Our real lab run fitted Snell's law to R-squared zero point nine seven six, giving minimum deviation thirty-six point seven three degrees and refractive index one point four nine five. For Experiment Eighteen, sweep down past twenty-seven point nine degrees: the exit beam vanishes and flips onto Sensor R in total internal reflection, cross-checking crown glass within zero point eight percent.
+
+10. **[1:56 – 2:06 · Recap]**
+    Print one hundred thirty-nine grams. Bolt with zero glue. Zero on the pinhole. Measure refractive index like a modern physics lab.
