@@ -1,174 +1,165 @@
 #set document(
-  title: "PH 3039 LEGO Mini-Spectrometer — Parts & Shopping List (BOM)",
+  title: "PH 3039 Mini-Spectrometer — Parts and Shopping List (V2)",
   author: "PH 3039 Lab Project",
 )
 
 #set page(
   paper: "a4",
-  margin: (x: 14mm, y: 12mm),
-  numbering: "1 / 1",
+  margin: (x: 1.65cm, y: 1.35cm),
   footer: context [
-    #set text(size: 8pt, fill: luma(110))
-    PH 3039 · Modular LEGO Mini-Spectrometer (Experiments 17 & 18)
+    #set text(size: 7.7pt, fill: rgb("#6b7280"))
+    PH 3039 · Manual USB-Only Mini-Spectrometer (V2 · Zero Glue)
     #h(1fr)
     Page #counter(page).display("1 / 1", both: true)
   ],
 )
 
-#set text(font: ("Liberation Sans", "DejaVu Sans"), size: 8.6pt, fill: rgb("#1e293b"))
-#set par(leading: 0.52em)
+#set text(font: "Manrope", size: 8.6pt, fill: rgb("#1f2937"), hyphenate: false)
+#set par(justify: false, leading: 0.58em, spacing: 0.72em)
 
-// Helper styling
-#let accent = rgb("#1d4ed8")
-#let accent-soft = rgb("#eff6ff")
+#let ink = rgb("#111827")
+#let muted = rgb("#6b7280")
+#let accent = rgb("#255785")
+#let rule-dark = rgb("#374151")
+#let rule-mid = rgb("#9ca3af")
+#let rule-light = rgb("#e5e7eb")
 #let warn-bg = rgb("#fffbeb")
-#let warn-border = rgb("#d97706")
-#let border-col = rgb("#cbd5e1")
-#let header-bg = rgb("#f1f5f9")
-#let stepper-only-bg = rgb(239, 68, 68, 10%) // 10% opacity red for items NOT needed in Manual (no-stepper) version
+#let warn-bar = rgb("#b45309")
 
-#let section-heading(title) = {
-  v(7pt)
-  block(
-    width: 100%,
-    inset: (bottom: 3.5pt),
-    stroke: (bottom: 1.2pt + accent),
-    text(size: 11.5pt, weight: "bold", fill: accent, title),
-  )
-  v(3.5pt)
+#let section(title) = {
+  v(0.85em, weak: true)
+  text(size: 10.2pt, weight: "bold", fill: accent, title)
+  v(0.28em, weak: true)
 }
 
-#let bom-table(columns-spec, headers, skip-rows: (), ..rows) = {
-  set text(size: 8.1pt)
+#let clean-table(columns: auto, align: left, ..cells) = {
+  set text(size: 8.0pt)
   table(
-    columns: columns-spec,
-    inset: (x: 5pt, y: 3.5pt),
-    stroke: 0.5pt + border-col,
-    fill: (_, y) => if y == 0 {
-      header-bg
-    } else if y in skip-rows {
-      stepper-only-bg
-    } else if calc.odd(y) {
-      white
-    } else {
-      rgb("#f8fafc")
-    },
-    align: (x, _) => if x == 1 { center } else { left },
-    table.header(..headers.map(h => text(weight: "bold", fill: rgb("#0f172a"), h))),
-    ..rows
+    columns: columns,
+    align: align,
+    inset: (x: 5.5pt, y: 3.9pt),
+    stroke: (_, y) => (
+      top: if y == 0 { 0.9pt + rule-dark } else if y == 1 { 0.6pt + rule-mid } else { none },
+      bottom: 0.35pt + rule-light,
+    ),
+    ..cells,
   )
 }
 
-// ==================== TITLE BANNER ====================
-#block(
-  width: 100%,
-  fill: accent-soft,
-  stroke: (left: 3.5pt + accent),
-  radius: 4pt,
-  inset: 10pt,
-)[
-  #text(size: 8.5pt, weight: "bold", fill: accent)[PH 3039 · EXPERIMENTS 17 & 18 · BILL OF MATERIALS]
-  #v(2pt)
-  #text(size: 15.5pt, weight: "bold", fill: rgb("#0f172a"))[Modular LEGO Mini-Spectrometer — Parts & Shopping List]
-  #v(3pt)
-  #text(size: 8.8pt, fill: rgb("#475569"))[
-    Exact quantities, local Sri Lankan suppliers (*Tronic.lk*, *Duino.lk*, hardware/bookshop), fastener lengths matched to the 12-part `build123d` CAD (`cad/stl_topopt/`), and critical buying notes. Target electronics + hardware budget: *under Rs. 5,000 LKR*.
-  ]
-  #v(5pt)
-  #box(
-    fill: stepper-only-bg,
-    stroke: 0.6pt + rgb(239, 68, 68, 45%),
-    radius: 3pt,
-    inset: (x: 6pt, y: 3pt),
-  )[
-    #text(size: 8pt, fill: rgb("#991b1b"))[*Color Legend (10% Red Highlight):* Items highlighted in light red are *NOT needed* if building the *Manual (No-Stepper, USB-Only)* version — skip them completely (you still keep `AS5600 #1` to read prism angle $i$ at `0.088°`!).]
-  ]
+// ==================== HEADER ====================
+#text(size: 7.6pt, weight: "semibold", fill: accent, tracking: 0.06em)[
+  PH 3039 · EXPERIMENTS 17 & 18 · BILL OF MATERIALS
 ]
+#v(0.12em)
+#text(size: 14.8pt, weight: "bold", fill: ink)[
+  Modular Mini-Spectrometer — Parts & Shopping List
+]
+#v(0.22em)
+#text(size: 8.5pt, fill: muted)[
+  Manual USB-only V2 build: 11 3D-printed parts (15 pieces), zero glue, zero motors, and no external batteries.
+  All sensor and fastener sizes match `cad/stl_topopt/` and `arduino/04_spectrometer_full/`.
+]
+#v(0.32em)
+#line(length: 100%, stroke: 0.6pt + rgb("#d1d5db"))
 
-// ==================== 1. TRONIC.LK ORDER ====================
-#section-heading("1. Order from Tronic.lk (Core Optics, Motion & Bearings)")
+// ==================== 1. TRONIC.LK ====================
+#section("1. Core Optics, Encoders & Bearings (Tronic.lk)")
 
-#bom-table(
-  (2.4fr, 0.55fr, 1.35fr, 2.3fr),
-  ("Component / Exact Part", "Qty", "Where / SKU", "Role & Important Buying Note"),
-  skip-rows: (1, 6, 11),
-  [*28BYJ-48* 5V Stepper Motor + ULN2003 Driver], [*1*], [Tronic.lk (`~Rs. 480`)], [Drives 48T prism table via 3:1 gear (`0.029°`/half-step). *Skip in Manual mode.*],
-  [*AS5600* 12-bit Magnetic Encoder Module + Ø6×2.5 mm Diametric Magnet], [*2*], [Tronic.lk], [\#1 measures prism angle (I2C); \#2 measures manual arm (Analog OUT). *Power BOTH at 3.3V!*],
-  [*608ZZ* Deep Groove Ball Bearing (`8×22×7 mm`)], [*2*], [Tronic.lk], [Stacked vertically inside the `15 mm` center collar (`14 mm` steel span) to eliminate prism wobble.],
-  [*KY-008* 650 nm 5 mW Red Laser Module], [*1*], [Tronic.lk], [Fixed collimated light source; twist brass lens cap to focus spot cleanly.],
-  [*LM358* *Bare DIP-8 IC* (NOT the blue module!)], [*1*], [Tronic.lk (DIP-8 IC)], [Dual op-amp gives *both* DC photodiode channels (`BPW34 #1 & #2`). *Do not buy MD0642 blue module!*],
-  [*LM2596S* DC-DC Adjustable Buck Converter], [*1*], [Tronic.lk (`MD0042` / `MD0942`)], [Steps 2× 18650 (`7.4–8.4V`) down to `5.0V` *exclusively* for ULN2003. *Skip in Manual mode.*],
-  [*BC547* or *2N2222* NPN Transistor], [*2*], [Tronic.lk], [Switches KY-008 laser ON/OFF via Arduino `D6` for ambient-light cancellation (1 spare).],
-  [*5V Buzzer* (Active or Passive)], [*1*], [Tronic.lk], [Connects to Arduino `D7` to beep on Exp 17 beam peak lock & Exp 18 sweep completion.],
-  [Assorted *Resistors* (¼W): `1 kΩ`, `100 kΩ`, `220 kΩ`], [*5 ea*], [Tronic.lk / local], [`1 kΩ` laser transistor base; `100 kΩ` / `220 kΩ` photodiode amplifier gain resistors.],
-  [*Capacitors*: `0.1 µF` ceramic + `470 µF` 16V electrolytic], [*2 + 1*], [Tronic.lk / local], [`0.1 µF` decouples LM358/AS5600 (`470 µF` only needed for stepper spikes; optional in Manual).],
-  [Mini *SPST Toggle / Slide Switch*], [*1*], [Tronic.lk / local], [Master power switch on the 2× 18650 battery pack lead. *Skip in Manual USB-only mode.*],
+#clean-table(
+  columns: (2.35fr, 0.55fr, 1.1fr, 2.5fr),
+  align: (left, center, left, left),
+  [*Part*], [*Qty*], [*Source*], [*Role and Buying Notes*],
+  [*AS5600* 12-bit magnetic encoder + Ø6×2.5 mm diametric magnet], [2], [Tronic.lk], [Reads prism angle (1:1 on `A0/A3`) and detector arm (3:1 on `A4/A5`). Power both boards at 3.3 V.],
+  [*608ZZ* deep groove ball bearing (8×22×7 mm)], [2], [Tronic.lk], [Stacked inside the center collar (14 mm steel span) to keep the prism table rigid without wobble.],
+  [*KY-008* 650 nm 5 mW red laser module], [1], [Tronic.lk], [Fixed collimated light source. Twist the brass lens cap gently to focus a crisp spot on the slit.],
+  [*LM358* bare DIP-8 dual op-amp IC], [1], [Tronic.lk], [One chip handles both DC photodiode channels (`A1` and `A2`). Buy the bare IC, not the blue `MD0642` module.],
+  [*BC547* or *2N2222* NPN transistor], [2], [Tronic.lk], [Switches the laser from Arduino `D6` for lit-minus-dark ambient subtraction (includes 1 spare).],
+  [*5 V buzzer* (active or passive)], [1], [Tronic.lk], [Connects to `D7` for zeroing confirmation and peak-lock tones.],
+  [*Resistors* (1/4 W): 1 kΩ, 100 kΩ], [5 ea], [Tronic.lk / local], [1 kΩ on the laser transistor base; 100 kΩ feedback resistor on each LM358 photodiode channel.],
+  [*0.1 µF* ceramic capacitor], [2], [Tronic.lk / local], [Decoupling across LM358 Pin 8–Pin 4 and the 3.3 V encoder rail.],
 )
 
-// ==================== 2. DUINO.LK ORDER ====================
-#section-heading("2. Order from Duino.lk (Photodiodes, JST Connectors, M3 Screws & Batteries)")
+// ==================== 2. DUINO.LK ====================
+#section("2. Photodiodes, Wiring & M3 Fasteners (Duino.lk)")
 
-#bom-table(
-  (2.4fr, 0.55fr, 1.35fr, 2.3fr),
-  ("Component / Exact Part", "Qty", "Where / SKU", "Role & Important Buying Note"),
-  skip-rows: (5, 7),
-  [*BPW34* DIP-2 Silicon Photodiode], [*3*], [Duino.lk (`bpw34-dip-2`)], [2 needed (Arm slit + Sensor R diffuser box) + 1 spare. *Do NOT substitute a 5V solar panel.*],
-  [*JST-XH 2-Pin* (2.54 mm) Wire + Male Header Set], [*4 sets*], [Duino.lk (`15 cm` 28AWG)], [Plug-and-play connectors for Laser, `BPW34 #1`, `BPW34 #2` (+ Battery input; *3 sets in Manual*).],
-  [*JST-XH 4-Pin* (2.54 mm) Wire + Male Header Set], [*2 sets*], [Duino.lk (`15 cm` 28AWG)], [Plug-and-play connectors for `AS5600 #1` (4 wires) and `AS5600 #2` (3 wires).],
-  [*DuPont Jumper Wires* (Female–Female & Male–Male, 20 cm)], [*1 strip ea*], [Duino.lk], [Female ends plug straight onto downward AS5600 male header pins underneath the cradles.],
-  [*18650 3.7V* Rechargeable Li-Ion Battery], [*2*], [Duino.lk], [Fits lab's 2-cell casing (`7.4–8.4V` series) to power LM2596 → ULN2003. *Skip in Manual mode.*],
-  [*M3 × 12 mm* (or `16 mm`) Screws + M3 Hex Nuts], [*20 sets*], [Duino.lk (`ACS4061` / `CNC4789`)], [Mounts *almost everything*: 4× corner feet (side-slot nuts!), 2× AS5600 cradles (4), Laser block (3), Sensor R box (2), Arm slit head (2) + 5 spare.],
-  [*M3 × 25 mm* Screws + M3 Hex Nuts], [*4 sets*], [Duino.lk (`ACS4061` / `CNC4789`)], [Clamps `28BYJ-48` ears through baseplate into `11_stepper_under_cradle`. *Skip in Manual mode.*],
+#clean-table(
+  columns: (2.35fr, 0.55fr, 1.1fr, 2.5fr),
+  align: (left, center, left, left),
+  [*Part*], [*Qty*], [*Source*], [*Role and Buying Notes*],
+  [*BPW34* DIP-2 silicon photodiode], [3], [Duino.lk], [2 used (arm slit `A1` + Sensor R diffuser box `A2`) plus 1 spare. Do not substitute a 5 V solar panel.],
+  [*DuPont jumper wires* (F–F and M–M, 20 cm)], [1 strip ea], [Duino.lk], [Female ends plug directly onto downward `AS5600` header pins underneath the two encoder covers.],
+  [*JST-XH 2-pin* (2.54 mm, 15 cm) wire + header], [3 sets], [Duino.lk], [Optional plug-in leads for the laser and both `BPW34` sensors (makes breadboard teardowns cleaner).],
+  [*JST-XH 4-pin* (2.54 mm, 15 cm) wire + header], [2 sets], [Duino.lk], [Optional plug-in leads for the two `AS5600` encoder buses.],
+  [*M3 × 10 mm* machine screws], [5], [Duino.lk / local], [Uses 3 (2× arm slit head `06→05`, 1× laser barrel clamp `07`) plus 2 spare.],
+  [*M3 × 12 mm* machine screws], [3], [Duino.lk / local], [Uses 1 (`08→08b` arm pinion). Exact length keeps the tip 1.15 mm clear of Magnet 2. Includes 2 spare.],
+  [*M3 × 16 mm* machine screws], [16], [Duino.lk / local], [Uses 12 (4× encoder covers `09`, 4× corner legs `10`, 2× laser mount `07`, 2× Sensor R box `03`) plus 4 spare.],
+  [*M3 × 25 mm* machine screws], [3], [Duino.lk / local], [Uses 1 (`02→02b` center shaft clamping both `608ZZ` bearings) plus 2 spare.],
+  [*M3 hex nuts* (5.5 × 2.4 mm standard)], [20], [Duino.lk / local], [Uses 16 across all side-insert nut slots (6.10–6.25 mm wide for easy finger insertion) plus 4 spare.],
 )
 
-// ==================== 3. LAB / HOME / BOOKSHOP ====================
 #pagebreak()
-#section-heading("3. Lab Equipment, Home & Local Bookshop Items (Zero / Low Cost)")
 
-#bom-table(
-  (2.2fr, 0.55fr, 1.35fr, 2.5fr),
-  ("Item", "Qty", "Source", "Purpose in Assembly"),
-  skip-rows: (3,),
-  [*Arduino Uno R3* + USB-B Cable], [1], [Lab (already have)], [Streams Serial data to PC (Python Qt / Rust GPUI) & supplies quiet USB `5V` / `3.3V` to sensors.],
-  [*400-pt Mini Breadboard*], [1], [Lab (already have)], [Holds `LM358`, resistors, laser transistor, buzzer, and JST-XH plug-in sockets.],
-  [*2× 18650 Dual Battery Casing*], [1], [Lab (already have)], [Holds the two 18650 Li-Ion cells for stepper power. *Skip in Manual USB-only mode.*],
-  [*40 mm Equilateral Glass Prism* (`A = 60°`)], [1], [Lab (already have)], [Drops straight into the triangular alignment pocket on `02_prism_table_gear`.],
-  [*PLA 1.75 mm Filament* (`~124 g` TopOpt)], [\~124 g], [Local 3D shop (`~Rs. 4,000/kg`)], [TopOpt kit at `15%` Gyroid (`~116 g` in Manual mode — skip parts `04` & `11`). *Split 1 kg across 3–4 groups.*],
-  [*White PTFE Teflon Tape*], [1 roll], [Already at home], [Wrap 2–3 tight turns around the Ø28 mm gray collar for buttery-smooth manual arm rotation.],
-  [*Plain White A4 Paper* + *Clear Sellotape*], [Scrap], [Bookshop / Home], [1 layer over Sensor R's `18 mm` slot (matte diffuser) + `1.5 mm` pinhole zeroing card on laser.],
-  [*Clear Glossy Plastic File Cover* (optional)], [1], [Bookshop (`~Rs. 40`)], [Cut a `Ø28 / Ø38 mm` flat slip washer under the green arm (plus tiny smudge of Vaseline/wax).],
-  [*Black Electrical Tape* + *Superglue* + *400-grit Sandpaper*], [1 ea], [Hardware shop], [Light-seals outside of Sensor R box; glues Ø6 mm magnets into shaft cups; smooths collar.],
+// ==================== 3. LAB, 3D PRINT & BOOKSHOP ====================
+#section("3. Lab Equipment, 3D Printing & Everyday Supplies")
+
+#clean-table(
+  columns: (2.25fr, 0.6fr, 1.15fr, 2.5fr),
+  align: (left, center, left, left),
+  [*Item*], [*Qty*], [*Source*], [*Purpose in Assembly*],
+  [*Arduino Uno R3* + USB-B cable], [1], [Lab], [Streams 115200 baud CSV to the PC app and powers the whole rig over USB 5 V / 3.3 V.],
+  [*400-pt mini breadboard*], [1], [Lab], [Holds `LM358`, resistors, laser NPN transistor, buzzer, and encoder jumper distribution.],
+  [*40 mm equilateral glass prism* ($A = 60 degree$)], [1], [Lab], [Drops directly into the triangular alignment pocket on `02_prism_table_gear`.],
+  [*PLA filament* (1.75 mm, matte black/white/color)], [about 128 g], [3D print shop], [All 11 V2 TopOpt parts (15 pieces) at 15% gyroid infill, zero supports. One 1 kg spool prints about 7 rigs.],
+  [*Double-sided foam tape*], [1 roll], [Bookshop], [Holds both `AS5600` PCBs flat inside the `09` covers before bolting them under the baseplate so they do not wobble.],
+  [*Plain white A4 paper* + clear tape], [Scrap], [Bookshop / home], [One layer across Sensor R's 18 mm window as a matte diffuser, plus a 1.5 mm pinhole card at the laser front for zeroing.],
+  [*White PTFE Teflon tape* (optional)], [1 roll], [Hardware / home], [2–3 smooth turns around the Ø28 mm collar reduce friction on the manual detector arm.],
+  [*Black electrical tape* + 400-grit sandpaper], [1 ea], [Hardware shop], [Light-seals the back of the Sensor R box and cleans minor print seams if needed.],
 )
 
-// ==================== 4. CRITICAL BUYING & WIRING WARNINGS ====================
-#v(6pt)
+// ==================== 4. FASTENER QUICK MAP ====================
+#section("4. Exact V2 Fastener Map (17 Screws + 16 M3 Nuts, Zero Glue)")
+
+#clean-table(
+  columns: (2.2fr, 0.9fr, 0.45fr, 0.45fr, 2.5fr),
+  align: (left, center, center, center, left),
+  [*Joint*], [*Screw*], [*Qty*], [*Nuts*], [*Fit & Clearance Note*],
+  [Prism table (`02` + `02b` through 2× `608ZZ`)], [M3 × 25], [1], [1], [Head sits flush below prism; tip stops 3.45 mm above Magnet 1.],
+  [Arm pinion (`08` + `08b` hex cap)], [M3 × 12], [1], [1], [Use 12 mm only (16 mm will push Magnet 2 out of its cup).],
+  [2× AS5600 encoder covers (`09` → `01`)], [M3 × 16], [4], [4], [Side-insert nut slots (6.25 × 3.2 mm); 12 mm also works.],
+  [4× corner base legs (`10` → `01`)], [M3 × 16], [4], [4], [Side-insert nut slots; leaves 15.1 mm clear under covers for DuPont plugs.],
+  [Laser mount (`07` → `01`) + barrel clamp], [M3 × 16 / 10], [2 + 1], [2], [2× 16 mm base flange bolts; 1× 10 mm gentle top barrel clamp.],
+  [Sensor R diffuser box (`03` → `02`)], [M3 × 16], [2], [2], [Bolts through 4 mm ears and 7 mm prism table with nuts underneath.],
+  [Arm slit head (`06` → `05`)], [M3 × 10], [2], [2], [Use 10 mm so tips stay flush inside the `05` underside nut pockets.],
+)
+
+// ==================== 5. PRACTICAL CHECKLIST ====================
+#v(0.45em)
 #block(
   width: 100%,
   fill: warn-bg,
-  stroke: (left: 3.5pt + warn-border, rest: 0.5pt + rgb("#fde68a")),
-  radius: 4pt,
-  inset: 8.5pt,
+  stroke: (left: 2.5pt + warn-bar, rest: 0.4pt + rgb("#fde68a")),
+  radius: 3pt,
+  inset: (x: 9pt, y: 6.5pt),
 )[
-  #text(size: 9.2pt, weight: "bold", fill: rgb("#92400e"))[Critical Buying & Electrical Checklist (Avoid These 4 Common Mistakes)]
-  #v(2.5pt)
-  #set text(size: 8.4pt, fill: rgb("#451a03"))
-  + *Do NOT buy the blue LM358 amplifier module (`MD0642`):* It is single-channel and AC-coupled (blocks steady DC light). Buy a single *bare `LM358` DIP-8 IC* (\~Rs. 40–60) so one chip amplifies both photodiodes cleanly.
-  + *Power both `AS5600` modules at `3.3V`, NOT `5V`:* Standard white `23×23 mm` `AS5600` modules ship with `R1` bridged for `3.3V`. Connect both `VCC` pins to the Arduino Uno's `3.3V` pin.
-  + *Stepper mode only — never connect `7.4–8.4V` straight to `ULN2003` or tie Buck `+5V` to Arduino `+5V`:* Tune `LM2596` to `5.0V` first, feed only `ULN2003`, and tie *only `GND`* to Arduino `GND`. *(In Manual mode, the entire rig runs cleanly off Arduino USB 5V alone!)*
-  + *Do NOT use rubber, masking tape, or a 5V multi-cell solar panel:* Use *white PTFE Teflon tape* on the arm collar and *1× `BPW34` + white A4 paper diffuser* for Sensor R.
+  #text(size: 8.6pt, weight: "bold", fill: rgb("#92400e"))[Four Mistakes to Avoid Before Buying or Wiring]
+  #v(0.18em)
+  #set text(size: 8.0pt, fill: rgb("#451a03"))
+  + *Buy a bare `LM358` DIP-8 IC, not the blue `MD0642` amplifier board.* The blue module is single-channel and AC-coupled, so it blocks steady DC photodiode light. A bare DIP-8 chip costs under Rs. 60 and drives both channels cleanly.
+  + *Power both `AS5600` boards from Arduino 3.3 V, never 5 V.* Standard white 23 × 23 mm `AS5600` boards ship wired for 3.3 V. Tie both `VCC` pins to 3.3 V and both `DIR` pins to `GND`.
+  + *Stick each `AS5600` flat inside its cover with double-sided tape before bolting.* Tape keeps the PCB seated parallel to the spinning diametric magnet so angular readings stay smooth and repeatable.
+  + *Keep a 2 mm air gap between the prism base and Sensor R.* Never glue or press paper or glass flush against the prism face, or frustrated TIR will shift the measured critical angle.
 ]
 
-// ==================== 5. FASTENER & BUDGET SUMMARY ====================
-#section-heading("4. Quick Estimated Budget Summary (LKR — Verify Current Store Prices)")
+// ==================== 6. BUDGET SUMMARY ====================
+#section("5. Estimated Budget Summary (LKR — Verify Current Store Prices)")
 
-#bom-table(
-  (2.8fr, 1.4fr, 2.2fr),
-  ("Category", "Estimated Cost (LKR)", "Notes"),
-  skip-rows: (4,),
-  [Tronic.lk electronics + 2× `608ZZ` bearings + `28BYJ-48`], [\~Rs. 2,300 – 3,000], [`28BYJ-48` (480) + 2× `AS5600` + 2× `608ZZ` + `KY-008` + `LM358` + `LM2596` + buzzer/passives],
-  [Duino.lk photodiodes + JST-XH + M3 bolts + 2× `18650`], [\~Rs. 1,400 – 1,850], [3× `BPW34` + 6× `JST-XH` sets + M3 screws/nuts (`12 mm` & `25 mm`) + 2× `18650` cells],
-  [Hardware / Bookshop consumables], [\~Rs. 100 – 250], [Teflon tape already at home; sandpaper + black tape + file cover],
-  [*Total — Motorized Stepper Version (excl. PLA)*], [*\~Rs. 3,800 – 5,150*], [Includes all red-highlighted stepper/battery items (`28BYJ-48`, `LM2596`, `2× 18650`, `M3×25`).],
-  [*Total — Manual USB-Only Version (excl. PLA)*], [*\~Rs. 2,300 – 3,400*], [Skips all red-highlighted rows → *saves \~Rs. 1,500 – 1,750* and eliminates external batteries!],
-  [3D Printing PLA (`~124 g` TopOpt / `~116 g` Manual)], [\~Rs. 465 – 500 effective], [Full 1 kg generic PLA spool is \~Rs. 4,000; 1 spool prints *\~8 complete TopOpt spectrometers*.],
+#clean-table(
+  columns: (2.75fr, 1.3fr, 2.45fr),
+  align: (left, center, left),
+  [*Category*], [*Est. Cost (LKR)*], [*Notes*],
+  [Tronic.lk encoders, bearings, laser, LM358 & passives], [Rs. 1,600 – 2,200], [2× `AS5600`, 2× `608ZZ`, `KY-008`, bare `LM358`, NPNs, buzzer, resistors, caps.],
+  [Duino.lk photodiodes, jumpers, JST-XH & M3 bolts], [Rs. 700 – 1,100], [3× `BPW34`, DuPont strips, optional JST-XH sets, M3 screws (10/12/16/25 mm) & nuts.],
+  [Bookshop & hardware consumables], [Rs. 150 – 300], [Double-sided foam tape, A4 paper, black tape, sandpaper, optional Teflon tape.],
+  [3D printing PLA (about 128 g TopOpt kit)], [Rs. 500 – 550], [Effective share of a roughly Rs. 4,000 / 1 kg spool (1 spool prints about 7 rigs).],
+  [*Total complete Manual USB-Only V2 rig*], [*Rs. 2,950 – 4,150*], [Well under the Rs. 5,000 student lab budget, with no motors or Li-Ion cells required.],
 )
