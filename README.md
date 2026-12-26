@@ -9,12 +9,11 @@ An open-source, 3D-printable manual mini-spectrometer built for **PH 3039** (Sri
 
 ## Interactive Offline Previews & Shopping List
 
-Open any of these directly in a browser (no server needed for the viewer/report; use a local static server for the video clips):
+Open any of these directly in a browser (no server needed):
 
 - **[`bom_shopping_list.pdf`](./bom_shopping_list.pdf)** — Printable 2-page shopping list, Sri Lankan suppliers, exact M3 fastener map, and buying checklist (source: [`bom_shopping_list.typ`](./bom_shopping_list.typ)).
 - **[`spectrometer_3d_viewer.html`](./spectrometer_3d_viewer.html)** — Interactive Three.js 3D CAD explorer with exploded assembly view, TopOpt/Standard toggle, live laser ray tracing, and USB-only wiring layout.
 - **[`prism_rig_design_report.html`](./prism_rig_design_report.html)** — Interactive 2D Snell/TIR ray-tracing simulator and design rationale.
-- **[`video/index.html`](./video/index.html)** — Step-by-step animated assembly and lab walkthrough (`python3 -m http.server 8765`, then open `http://localhost:8765/video/`).
 
 ---
 
@@ -44,8 +43,7 @@ Open any of these directly in a browser (no server needed for the viewer/report;
 │   ├── stl_topopt_group/              # 3 grouped print-shop STL plates + PRINT_SHOP_NOTE.txt
 │   ├── 3mf_ender6/                    # OrcaSlicer .3mf individual & 3-plate bundles + guide
 │   └── step/                          # 11 editable STEP CAD files
-├── reports/                           # PH 3039 Typst lab report, study guide & handbook PDF
-└── video/                             # Interactive beginner assembly & demo explainer
+└── reports/                           # PH 3039 Typst lab report, study guide & handbook PDF
 ```
 
 ---

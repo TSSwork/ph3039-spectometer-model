@@ -8,12 +8,10 @@ __pycache__/
 # Local agent skill clones
 .agents/
 
-# Raw lab captures, source photos/videos, and unmixed voiceover tracks
+# Raw lab captures, source media, and local video build folder
 data/
 images and videos source/
-video/assets/ElevenLabs_*.mp3
-video/assets/sfx.m4a
-video/*.mp4
+video/
 *.wav
 
 # Compiled personal lab report PDFs (regenerable from reports/*.typ)
