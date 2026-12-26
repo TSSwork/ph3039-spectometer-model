@@ -400,7 +400,7 @@ html, body {
         <span>ARM_PHI: <b id="hud-arm">37.2°</b></span>
         <span>Z_BEAM: <b>34.0mm</b></span>
       </div>
-      <div id="hud-clock">T+000.00s / 126.00s</div>
+      <div id="hud-clock">T+000.00s / 265.00s</div>
     </div>
 
     <div class="fui-bar-bot">
@@ -831,12 +831,12 @@ html, body {
   </div>
 </div>
 
-<audio id="sfx-audio" src="assets/sfx.m4a" preload="auto"></audio>
+<audio id="sfx-audio" src="assets/audio_final.m4a" preload="auto"></audio>
 
 <div id="debug-bar">
   <button id="dbg-play">PAUSE</button>
-  <input id="dbg-scrub" type="range" min="0" max="126" step="0.05" value="0">
-  <span id="dbg-time">0.00s / 126.00s</span>
+  <input id="dbg-scrub" type="range" min="0" max="265" step="0.05" value="0">
+  <span id="dbg-time">0.00s / 265.00s</span>
 </div>
 
 <script id="cad-data" type="application/json">__CAD_JSON__</script>
@@ -844,7 +844,7 @@ html, body {
 <script type="module">
 import * as THREE from 'three';
 
-const W = 1920, H = 1080, DURATION = 126.0;
+const W = 1920, H = 1080, DURATION = 265.0;
 const DEG = Math.PI / 180;
 const params = new URLSearchParams(location.search);
 const IS_CLEAN = params.get('clean') === '1';
@@ -1315,11 +1315,11 @@ function renderWorld(t) {
   guiSnellPath.setAttribute('stroke-dashoffset', String(Math.round(1000 * (1 - S.guiCurve))));
 }
 
-// --- 3. FRAME-SYNCED VIDEO CLIPS ---
+// --- 3. FRAME-SYNCED VIDEO CLIPS (Retimed to exact ElevenLabs VO chapters!) ---
 const clips = [
-  { el: document.getElementById('clip-arm'),   start: 10.6, end: 16.0, offset: 0.0 },
-  { el: document.getElementById('clip-laser'), start: 73.0, end: 80.0, offset: 0.5 },
-  { el: document.getElementById('clip-prism'), start: 96.2, end: 106.0, offset: 0.5 },
+  { el: document.getElementById('clip-arm'),   start: 23.4,  end: 34.4,  offset: 0.0 },
+  { el: document.getElementById('clip-laser'), start: 193.2, end: 202.1, offset: 0.5 },
+  { el: document.getElementById('clip-prism'), start: 217.5, end: 238.7, offset: 0.5 },
 ];
 let clipsLoaded = false;
 Promise.all(clips.map((c) => new Promise((res) => {
@@ -1328,13 +1328,18 @@ Promise.all(clips.map((c) => new Promise((res) => {
   c.el.addEventListener('error', res, { once: true });
 }))).then(() => { clipsLoaded = true; });
 
+function clipTargetTime(c, t) {
+  const dur = Math.max(1, (c.el.duration || 10) - 0.15);
+  return (c.offset + Math.max(0, t - c.start)) % dur;
+}
+
 function syncClipsRealtime(t, playing) {
   clips.forEach((c) => {
     const active = t >= c.start - 0.05 && t <= c.end + 0.05;
     if (!active) { if (!c.el.paused) c.el.pause(); return; }
-    const target = Math.max(0, Math.min((c.el.duration || 10) - 0.05, c.offset + (t - c.start)));
+    const target = clipTargetTime(c, t);
     if (playing) {
-      if (Math.abs(c.el.currentTime - target) > 0.25) c.el.currentTime = target;
+      if (Math.abs(c.el.currentTime - target) > 0.35) c.el.currentTime = target;
       if (c.el.paused) c.el.play().catch(() => {});
     } else {
       if (!c.el.paused) c.el.pause();
@@ -1348,7 +1353,7 @@ async function seekFrameExact(t) {
   renderWorld(t);
   await Promise.all(clips.map((c) => new Promise((res) => {
     if (t < c.start - 0.1 || t > c.end + 0.1) return res();
-    const target = Math.max(0, Math.min((c.el.duration || 10) - 0.05, c.offset + (t - c.start)));
+    const target = clipTargetTime(c, t);
     if (Math.abs(c.el.currentTime - target) < 0.02) return res();
     const done = () => { clearTimeout(timer); res(); };
     const timer = setTimeout(done, 400);
@@ -1361,7 +1366,10 @@ async function seekFrameExact(t) {
 const tl = gsap.timeline({
   paused: true,
   onUpdate: () => {
-    const t = tl.time();
+    let t = tl.time();
+    if (!IS_CLEAN && !tl.paused() && sfxEl && !sfxEl.paused && sfxEl.readyState >= 2) {
+      if (Math.abs(sfxEl.currentTime - t) > 0.18) { t = sfxEl.currentTime; tl.time(t, false); }
+    }
     renderWorld(t);
     if (!IS_CLEAN) syncClipsRealtime(t, !tl.paused());
     if (IS_DEBUG) {
@@ -1390,173 +1398,173 @@ function setChecklist(step) {
   }
 }
 
-// ==================== CH 01: SCHOOL-FRIENDLY INTRO — WHY & WHAT (0.0 -> 16.0s) ====================
-// Start tight on the glass prism bending the glowing 650nm red beam!
+// ==================== CH 01: SCHOOL-FRIENDLY INTRO — SYNCED TO VO (0.0 -> 34.4s) ====================
 tl.set(S, {
   chIdx: 1, camTheta: -0.95, camPhi: 0.86, camRad: 190, tgtX: -12, tgtY: -4, tgtZ: 34,
   iDeg: 34.0, showLaser: 1, rigOpacity: 1, autoTrack: 1,
   vB1:1, vB2:1, v02b:1, vPrismNut:1, vMag1:1, vTable:1, vPrismBolt:1,
   vArm:1, vPinion:1, v08b:1, vPinionNut:1, vMag2:1, vPinionBolt:1,
-  vCradle:1, vAs5600:1, vFeet:1, vLaserMount:1, vKy008:1, vCard:1, vSlit:1, vBpw1:1, vSensR:1, vSensRMod:1, vGlass:1,
+  vCradle:1, vTape:0, vAs5600:1, vCradleNuts:1, vFeet:1, vFootNuts:1,
+  vLaserMount:1, vKy008:1, vCard:1, vSlit:1, vBpw1:1, vSensR:1, vSensRMod:1, vGlass:1,
 }, 0);
 tl.to('#scrim-left', { opacity: 0.9, duration: 0.5 }, 0);
-// Smooth pull-back from prism refraction close-up -> full rig hero
-tl.to(S, { camTheta: -0.58, camPhi: 0.92, camRad: 295, tgtX: -24, tgtY: -6, tgtZ: 18, iDeg: 48.6, duration: 10.2, ease: 'power2.inOut' }, 0.3);
-tl.to(S, { camTheta: -0.32, camPhi: 0.88, camRad: 310, iDeg: 28.8, duration: 5.2, ease: 'sine.inOut' }, 10.5);
+// 0–23s: Smooth reveal from tight glass prism refraction -> wide rig sweep
+tl.to(S, { camTheta: -0.55, camPhi: 0.92, camRad: 295, tgtX: -24, tgtY: -6, tgtZ: 18, iDeg: 48.6, duration: 22.8, ease: 'power2.inOut' }, 0.3);
+// 23.3–34.4s: Sweep across TIR and back while real lab video proves it works
+tl.to(S, { camTheta: -0.25, camPhi: 0.88, camRad: 310, iDeg: 28.8, duration: 10.8, ease: 'sine.inOut' }, 23.3);
 
-showBlock('#ch1-why', 0.35, 5.2);
-showBlock('#ch1-prob', 5.55, 10.4);
-showBlock('#ch1-sol', 10.75, 15.5);
-tl.fromTo('#vid-hook', { opacity: 0, y: 36, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: 'power4.out' }, 10.8);
-tl.to('#vid-hook', { opacity: 0, y: 24, duration: 0.35, ease: 'power2.in' }, 15.5);
+showBlock('#ch1-why', 0.25, 12.8);
+showBlock('#ch1-prob', 13.1, 23.1);
+showBlock('#ch1-sol', 23.4, 34.0);
+tl.fromTo('#vid-hook', { opacity: 0, y: 36, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.65, ease: 'power4.out' }, 23.8);
+tl.to('#vid-hook', { opacity: 0, y: 24, duration: 0.4, ease: 'power2.in' }, 34.0);
 
-// ==================== CH 02: CLEAN PARTS & REAL MODULES SHOWCASE (16.0 -> 30.0s) ====================
-// Clean assembled turntable on LEFT + Real Modules & Color-Code Board on RIGHT (ZERO scattered clutter!)
-tl.set(S, { chIdx: 2, showLaser: 1 }, 16.0);
-tl.to(S, { camTheta: -1.10, camPhi: 0.82, camRad: 345, tgtX: 72, tgtY: -22, tgtZ: 10, iDeg: 48.6, duration: 1.2, ease: 'power3.out' }, 16.0);
-tl.to(S, { camTheta: -0.15, duration: 12.2, ease: 'none' }, 17.2);
+// ==================== CH 02: CLEAN PARTS & REAL MODULES SHOWCASE (34.4 -> 67.0s) ====================
+tl.set(S, { chIdx: 2, showLaser: 1 }, 34.4);
+tl.to(S, { camTheta: -1.10, camPhi: 0.82, camRad: 345, tgtX: 72, tgtY: -22, tgtZ: 10, iDeg: 48.6, duration: 1.4, ease: 'power3.out' }, 34.4);
+tl.to(S, { camTheta: 0.35, duration: 30.8, ease: 'none' }, 35.8);
 
-showBlock('#ch2-hdr', 16.2, 29.4);
-tl.fromTo('#kit-board', { opacity: 0, x: 46 }, { opacity: 1, x: 0, duration: 0.65, ease: 'power4.out' }, 16.5);
-tl.to('#kit-board', { opacity: 0, x: 40, duration: 0.4, ease: 'power2.in' }, 29.4);
+showBlock('#ch2-hdr', 34.5, 66.5);
+tl.fromTo('#kit-board', { opacity: 0, x: 46 }, { opacity: 1, x: 0, duration: 0.65, ease: 'power4.out' }, 34.8);
+tl.to('#kit-board', { opacity: 0, x: 40, duration: 0.4, ease: 'power2.in' }, 66.5);
 
-// ==================== CH 03: EXACT PHYSICAL REAL-WORLD ASSEMBLY ORDER (30.0 -> 68.0s) ====================
-// STEP 1 (30.0 -> 40.0s): Empty black baseplate -> FIRST Blue 05 Arm -> Red-Orange 08 Pinion -> FLIP UNDER -> 08b Cap + Nut + Mag #2 + M3x12!
+// ==================== CH 03: EXACT PHYSICAL ASSEMBLY — SYNCED TO VO (67.0 -> 181.7s) ====================
+// STEP 1 (67.0 -> 92.8s): Empty black baseplate -> Blue 05 Arm (69.5s) -> Red-Orange 08 Pinion (74s) -> UNDERNEATH (78.3s) -> 08b + Nut + Mag #2 + M3x12 (80–91s)!
 tl.set(S, {
   chIdx: 3, showLaser: 0,
-  // Hide EVERY part except 01_unified_baseplate!
   vB1:0, vB2:0, v02b:0, vPrismNut:0, vMag1:0, vTable:0, vPrismBolt:0,
   vArm:0, vPinion:0, v08b:0, vPinionNut:0, vMag2:0, vPinionBolt:0,
   vCradle:0, vTape:0, vAs5600:0, vCradleNuts:0, vFeet:0, vFootNuts:0,
   vLaserMount:0, vKy008:0, vCard:0, vSlit:0, vBpw1:0, vSensR:0, vSensRMod:0, vGlass:0,
   zArm:48, zPinion:44, z08b:-38, yPinionNut:18, zMag2:-52, zPinionBolt:52,
   zB1:48, zB2:64, z02b:-42, xPrismNut:18, zMag1:-56, zTable:55, zPrismBolt:78,
-  // Covers lowered to -62mm -> +28mm drop from OPEN TOP stays 30mm BELOW magnets & NEVER clips through cover floor!
   zCradle:-62, zTape:26, zAs5600:30, dCradleNuts:14, zFeet:-42, dFootNuts:14,
   zLaserMount:48, xKy008:-42, zCard:36, zSlit:42, zBpw1:32, zSensR:42, zSensRMod:32, zGlass:56,
-}, 30.0);
-tl.to('#scrim-left', { opacity: 0.72, duration: 0.4 }, 30.0);
-tl.fromTo('#asm-checklist', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5 }, 30.2);
-tl.call(() => setChecklist(1), [], 30.1);
-showBlock('#ch3-s1', 30.2, 39.6);
+}, 67.0);
+tl.to('#scrim-left', { opacity: 0.72, duration: 0.4 }, 67.0);
+tl.fromTo('#asm-checklist', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5 }, 67.2);
+tl.call(() => setChecklist(1), [], 67.1);
+showBlock('#ch3-s1', 67.2, 92.3);
 
-// 30.0–33.6s (TOP VIEW): Drop Cobalt Blue 05 Arm FIRST, then Red-Orange 08 12T Pinion (NO white table blocking!)
-tl.to(S, { camTheta: -1.45, camPhi: 0.82, camRad: 235, tgtX: -12, tgtY: -18, tgtZ: 6, duration: 0.9, ease: 'power3.inOut' }, 30.0);
-tl.set(S, { vArm: 1, vPinion: 1 }, 30.6);
-tl.to(S, { zArm: 0, duration: 0.75, ease: 'power4.out' }, 30.9);
-tl.call(() => { document.getElementById('s1-sub').textContent = 'Drop Red-Orange 12T pinion into mesh with blue 3:1 teeth'; }, [], 31.8);
-tl.to(S, { zPinion: 0, duration: 0.75, ease: 'power4.out' }, 32.1);
+// 67.0–78.3s (TOP VIEW): Empty baseplate -> Blue Arm drops at 70.0s -> Red Pinion meshes at 74.2s
+tl.to(S, { camTheta: -1.45, camPhi: 0.82, camRad: 235, tgtX: -12, tgtY: -18, tgtZ: 6, duration: 1.2, ease: 'power3.inOut' }, 67.0);
+tl.set(S, { vArm: 1 }, 69.8);
+tl.to(S, { zArm: 0, duration: 1.2, ease: 'power4.out' }, 70.0);
+tl.call(() => { document.getElementById('s1-sub').textContent = 'Mesh Red-Orange 12T pinion into the blue 3:1 gear teeth'; }, [], 73.6);
+tl.set(S, { vPinion: 1 }, 74.0);
+tl.to(S, { zPinion: 0, duration: 1.2, ease: 'power4.out' }, 74.2);
 
-// 33.4–40.0s (CAMERA FLIPS UNDERNEATH -> 08b Hex Cap + Gold M3 Nut + Mag #2 + M3x12 + 3:1 Spin!)
-tl.to(S, { camTheta: -1.85, camPhi: 2.26, camRad: 155, tgtX: -24, tgtY: -36, tgtZ: -12, duration: 1.0, ease: 'power3.inOut' }, 33.3);
-tl.call(() => { document.getElementById('s1-sub').textContent = 'UNDERNEATH: Slide M3 nut & Mag #2 into 08b cap, clamp w/ M3×12'; }, [], 33.9);
-tl.set(S, { v08b: 1, vPinionNut: 1, vMag2: 1, vPinionBolt: 1 }, 34.1);
-tl.to(S, { yPinionNut: 0, duration: 0.6, ease: 'power3.out' }, 34.7);
-tl.to(S, { zMag2: -38, duration: 0.5, ease: 'power3.out' }, 35.4);
-tl.to(S, { z08b: 0, zMag2: 0, duration: 0.8, ease: 'power4.out' }, 36.1);
-tl.to(S, { zPinionBolt: 0, duration: 0.6, ease: 'power4.out' }, 36.9);
-tl.to(S, { autoTrack: 0, armDeg: 18, duration: 1.0, ease: 'sine.inOut' }, 37.6);
-tl.to(S, { armDeg: 37.2, duration: 1.0, ease: 'sine.inOut' }, 38.6);
+// 78.3–92.8s ("Now look underneath!" -> Flip camera UNDERNEATH -> Nut + Mag #2 -> 08b Cap -> M3x12 -> 3:1 Spin!)
+tl.to(S, { camTheta: -1.85, camPhi: 2.26, camRad: 155, tgtX: -24, tgtY: -36, tgtZ: -12, duration: 1.2, ease: 'power3.inOut' }, 78.2);
+tl.call(() => { document.getElementById('s1-sub').textContent = 'UNDERNEATH: Slide gold M3 nut & Mag #2 into 08b cap, clamp w/ M3×12'; }, [], 78.8);
+tl.set(S, { v08b: 1, vPinionNut: 1, vMag2: 1, vPinionBolt: 1 }, 79.8);
+tl.to(S, { yPinionNut: 0, duration: 1.1, ease: 'power3.out' }, 80.5);
+tl.to(S, { zMag2: -38, duration: 1.0, ease: 'power3.out' }, 82.4);
+tl.to(S, { z08b: 0, zMag2: 0, duration: 1.1, ease: 'power4.out' }, 84.8);
+tl.to(S, { zPinionBolt: 0, duration: 1.0, ease: 'power4.out' }, 87.2);
+tl.to(S, { autoTrack: 0, armDeg: 18, duration: 1.5, ease: 'sine.inOut' }, 89.2);
+tl.to(S, { armDeg: 37.2, duration: 1.5, ease: 'sine.inOut' }, 90.8);
 
-// STEP 2 (40.0 -> 50.0s): NOW Prism Table Core! 2x 608ZZ (TOP) -> 02b + Nut + Mag #1 (UNDER) -> White 02 Table + M3x25 (TOP — sits ABOVE blue arm!)
-tl.set(S, { chIdx: 4 }, 40.0);
-tl.call(() => setChecklist(2), [], 40.1);
-showBlock('#ch3-s2', 40.2, 49.6);
-tl.to(S, { camTheta: -0.78, camPhi: 0.85, camRad: 195, tgtX: -14, tgtY: -4, tgtZ: 10, duration: 1.0, ease: 'power3.inOut' }, 40.0);
-tl.set(S, { vB1: 1, vB2: 1 }, 40.8);
-tl.to(S, { zB1: 0, duration: 0.7, ease: 'power4.out' }, 41.0);
-tl.to(S, { zB2: 0, duration: 0.7, ease: 'power4.out' }, 41.7);
+// STEP 2 (92.8 -> 118.9s): 2x 608ZZ (93–98s) -> "Flip underneath" (98.5s) 02b + Nut + Mag #1 (99–109s) -> "Flip back to top" (110s) White Table + M3x25 (111–118s)!
+tl.set(S, { chIdx: 4 }, 92.8);
+tl.call(() => setChecklist(2), [], 92.9);
+showBlock('#ch3-s2', 93.0, 118.4);
+tl.to(S, { camTheta: -0.78, camPhi: 0.85, camRad: 195, tgtX: -14, tgtY: -4, tgtZ: 10, duration: 1.1, ease: 'power3.inOut' }, 92.8);
+tl.set(S, { vB1: 1, vB2: 1 }, 93.8);
+tl.to(S, { zB1: 0, duration: 0.9, ease: 'power4.out' }, 94.0);
+tl.to(S, { zB2: 0, duration: 0.9, ease: 'power4.out' }, 95.0);
 
-// 42.9–46.8s (CAMERA FLIPS UNDERNEATH -> 02b Bearing Sleeve + Gold M3 Nut + Mag #1 pushing UP!)
-tl.to(S, { camTheta: -0.45, camPhi: 2.24, camRad: 175, tgtX: -10, tgtY: -4, tgtZ: -12, duration: 1.05, ease: 'power3.inOut' }, 42.9);
-tl.call(() => { document.getElementById('s2-sub').textContent = 'UNDERNEATH: Slide gold M3 nut + Mag #1 into 02b sleeve, push UP'; }, [], 43.4);
-tl.set(S, { v02b: 1, vPrismNut: 1, vMag1: 1 }, 43.7);
-tl.to(S, { xPrismNut: 0, duration: 0.65, ease: 'power3.out' }, 44.2);
-tl.to(S, { zMag1: -42, duration: 0.55, ease: 'power3.out' }, 44.9);
-tl.to(S, { z02b: 0, zMag1: 0, duration: 0.9, ease: 'power4.out' }, 45.5);
+// 98.5–109.9s ("Flip underneath" -> Gold M3 Nut + Mag #1 + Push 02b straight UP through bearings!)
+tl.to(S, { camTheta: -0.45, camPhi: 2.24, camRad: 175, tgtX: -10, tgtY: -4, tgtZ: -12, duration: 1.1, ease: 'power3.inOut' }, 98.4);
+tl.call(() => { document.getElementById('s2-sub').textContent = 'UNDERNEATH: Slide gold M3 nut + Mag #1 into 02b sleeve, push UP'; }, [], 99.0);
+tl.set(S, { v02b: 1, vPrismNut: 1, vMag1: 1 }, 99.6);
+tl.to(S, { xPrismNut: 0, duration: 1.1, ease: 'power3.out' }, 100.4);
+tl.to(S, { zMag1: -42, duration: 1.0, ease: 'power3.out' }, 103.8);
+tl.to(S, { z02b: 0, zMag1: 0, duration: 1.4, ease: 'power4.out' }, 106.2);
 
-// 46.8–50.0s (SWING BACK UP -> White 02 Prism Table drops cleanly ABOVE arm & pinion + M3x25 bolt!)
-tl.to(S, { camTheta: -0.68, camPhi: 0.88, camRad: 225, tgtX: -16, tgtY: -4, tgtZ: 18, duration: 0.95, ease: 'power3.inOut' }, 46.8);
-tl.call(() => { document.getElementById('s2-sub').textContent = 'TOP: Drop White 48T prism table & tighten flush M3×25 bolt'; }, [], 47.3);
-tl.set(S, { vTable: 1, vPrismBolt: 1 }, 47.4);
-tl.to(S, { zTable: 0, duration: 0.75, ease: 'power4.out' }, 47.7);
-tl.to(S, { zPrismBolt: 0, duration: 0.75, ease: 'power4.out' }, 48.6);
+// 110.0–118.9s ("Flip back to the top" -> Seat White 48T Table -> Tighten flush M3x25 bolt -> Zero wobble!)
+tl.to(S, { camTheta: -0.68, camPhi: 0.88, camRad: 225, tgtX: -16, tgtY: -4, tgtZ: 18, duration: 1.1, ease: 'power3.inOut' }, 109.9);
+tl.call(() => { document.getElementById('s2-sub').textContent = 'TOP: Seat White 48T prism table & tighten flush M3×25 bolt'; }, [], 110.4);
+tl.set(S, { vTable: 1, vPrismBolt: 1 }, 111.0);
+tl.to(S, { zTable: 0, duration: 1.1, ease: 'power4.out' }, 111.3);
+tl.to(S, { zPrismBolt: 0, duration: 1.2, ease: 'power4.out' }, 113.8);
 
-// STEP 3 (50.0 -> 60.0s): ENCODER COVERS (Double-Tape -> Drop AS5600 FROM OPEN TOP -> Nut Covers -> Bolt UP) -> LASTLY 4 BASE LEGS + NUTS!
-tl.set(S, { chIdx: 5 }, 50.0);
-tl.call(() => setChecklist(3), [], 50.1);
-showBlock('#ch3-s3', 50.2, 59.6);
-// Low side-angled view looking INTO the open top of the lowered black covers (zero floor clipping!)
-tl.to(S, { camTheta: -0.92, camPhi: 1.48, camRad: 255, tgtX: -14, tgtY: -18, tgtZ: -58, duration: 1.0, ease: 'power3.inOut' }, 50.0);
-tl.set(S, { vCradle: 1, vTape: 1 }, 50.6);
-// 3a. Stick double-sided tape DOWN from open top onto cradle floor!
-tl.to(S, { zTape: 0, duration: 0.75, ease: 'power3.out' }, 51.0);
-// 3b. Drop white AS5600 PCBs DOWN from open top onto the tape (yellow pins pass cleanly DOWN through floor slots!)
-tl.call(() => { document.getElementById('s3-sub').textContent = '2. Drop AS5600 PCBs DOWN onto tape (yellow pins pass through slots)'; }, [], 51.9);
-tl.set(S, { vAs5600: 1 }, 52.0);
-tl.to(S, { zAs5600: 0, duration: 1.0, ease: 'power4.out' }, 52.2);
-// 3c. Orbit smoothly underneath -> slide 4x gold M3 nuts into cover side slots -> lift covers UP under magnets!
-tl.to(S, { camTheta: -0.82, camPhi: 2.16, camRad: 270, tgtX: -12, tgtY: -18, tgtZ: -20, duration: 1.1, ease: 'power3.inOut' }, 53.5);
-tl.call(() => { document.getElementById('s3-sub').textContent = '3. Slide M3 nuts into covers & bolt UP (1.75mm magnet gap)'; }, [], 53.8);
-tl.set(S, { vCradleNuts: 1 }, 53.9);
-tl.to(S, { dCradleNuts: 0, duration: 0.65, ease: 'power3.out' }, 54.1);
-tl.to(S, { zCradle: 0, duration: 1.15, ease: 'power4.out' }, 54.9);
-// 3d. LASTLY: Slide gold M3 nuts into the 4 base legs & bolt all 4 corners!
-tl.call(() => { document.getElementById('s3-sub').textContent = '4. Lastly: Nut & bolt all 4 corner base legs'; }, [], 56.3);
-tl.set(S, { vFeet: 1, vFootNuts: 1 }, 56.4);
-tl.to(S, { dFootNuts: 0, duration: 0.55, ease: 'power3.out' }, 56.7);
-tl.to(S, { zFeet: 0, duration: 1.0, ease: 'power4.out' }, 57.3);
-tl.to(S, { camTheta: -0.48, duration: 1.4, ease: 'sine.inOut' }, 58.3);
+// STEP 3 (118.9 -> 152.8s): Double-Tape (121.8s) -> Drop AS5600s DOWN from Open Top (129–139s) -> Nut Covers & Bolt UP (139.5–148s) -> Nut & Bolt 4 Base Legs (149–152.5s)!
+tl.set(S, { chIdx: 5 }, 118.9);
+tl.call(() => setChecklist(3), [], 119.0);
+showBlock('#ch3-s3', 119.1, 152.3);
+tl.to(S, { camTheta: -0.92, camPhi: 1.48, camRad: 255, tgtX: -14, tgtY: -18, tgtZ: -58, duration: 1.3, ease: 'power3.inOut' }, 118.9);
+tl.set(S, { vCradle: 1, vTape: 1 }, 120.2);
+// 121.8s: "First, stick a small strip of double-sided tape onto each inside floor"
+tl.to(S, { zTape: 0, duration: 1.4, ease: 'power3.out' }, 121.8);
+// 129.0s: "Then drop both white AS5600 boards down from the open top, letting their yellow pins poke cleanly through"
+tl.call(() => { document.getElementById('s3-sub').textContent = '2. Drop AS5600 PCBs DOWN onto tape (yellow pins pass through slots)'; }, [], 128.5);
+tl.set(S, { vAs5600: 1 }, 128.8);
+tl.to(S, { zAs5600: 0, duration: 2.2, ease: 'power4.out' }, 129.4);
+tl.to(S, { camTheta: -0.68, duration: 6.5, ease: 'sine.inOut' }, 131.6);
+// 139.4s: "Slide gold M3 nuts into the cover slots. Bolt both covers up underneath the spinning magnets (1.75mm)"
+tl.to(S, { camTheta: -0.82, camPhi: 2.16, camRad: 270, tgtX: -12, tgtY: -18, tgtZ: -20, duration: 1.3, ease: 'power3.inOut' }, 139.2);
+tl.call(() => { document.getElementById('s3-sub').textContent = '3. Slide M3 nuts into covers & bolt UP (1.75mm magnet gap)'; }, [], 139.5);
+tl.set(S, { vCradleNuts: 1 }, 139.8);
+tl.to(S, { dCradleNuts: 0, duration: 1.2, ease: 'power3.out' }, 140.2);
+tl.to(S, { zCradle: 0, duration: 2.0, ease: 'power4.out' }, 142.2);
+// 149.0s: "And lastly, nut and bolt all four corner base legs!"
+tl.call(() => { document.getElementById('s3-sub').textContent = '4. Lastly: Nut & bolt all 4 corner base legs'; }, [], 148.6);
+tl.set(S, { vFeet: 1, vFootNuts: 1 }, 148.8);
+tl.to(S, { dFootNuts: 0, duration: 0.9, ease: 'power3.out' }, 149.2);
+tl.to(S, { zFeet: 0, duration: 1.6, ease: 'power4.out' }, 150.2);
 
-// STEP 4 (60.0 -> 68.0s): SWING BACK UP TO TOP! Mount Laser + KY-008 PCB + Pinhole, Arm Slit + BPW34 #1, Sensor R + A4 Diffuser + BPW34 #2, Glass Prism!
-tl.set(S, { chIdx: 6, autoTrack: 1 }, 60.0);
-tl.call(() => setChecklist(4), [], 60.1);
-showBlock('#ch3-s4', 60.2, 67.6);
-tl.to(S, { camTheta: -0.88, camPhi: 0.92, camRad: 285, tgtX: -16, tgtY: -6, tgtZ: 24, duration: 1.0, ease: 'power3.inOut' }, 60.0);
+// STEP 4 (152.8 -> 181.7s): "Flip back to the top" -> Laser + KY-008 + Pinhole (155–162s) -> Arm Slit + BPW34 #1 (163–168s) -> Sensor R + A4 + BPW34 #2 (168–173s) -> Prism + Laser ON (174–181s)!
+tl.set(S, { chIdx: 6, autoTrack: 1 }, 152.8);
+tl.call(() => setChecklist(4), [], 152.9);
+showBlock('#ch3-s4', 153.0, 181.2);
+tl.to(S, { camTheta: -0.88, camPhi: 0.92, camRad: 285, tgtX: -16, tgtY: -6, tgtZ: 24, duration: 1.4, ease: 'power3.inOut' }, 152.8);
 
-tl.set(S, { vLaserMount: 1, vKy008: 1, vCard: 1 }, 60.6);
-tl.to(S, { zLaserMount: 0, duration: 0.6, ease: 'power4.out' }, 60.8);
-tl.to(S, { xKy008: 0, duration: 0.65, ease: 'power3.out' }, 61.5);
-tl.to(S, { zCard: 0, duration: 0.5, ease: 'power4.out' }, 62.1);
+tl.set(S, { vLaserMount: 1, vKy008: 1, vCard: 1 }, 154.6);
+tl.to(S, { zLaserMount: 0, duration: 0.9, ease: 'power4.out' }, 154.8);
+tl.to(S, { xKy008: 0, duration: 1.4, ease: 'power3.out' }, 156.6);
+tl.to(S, { zCard: 0, duration: 0.9, ease: 'power4.out' }, 161.0);
 
-tl.set(S, { vSlit: 1, vBpw1: 1 }, 62.5);
-tl.to(S, { zSlit: 0, duration: 0.55, ease: 'power4.out' }, 62.7);
-tl.to(S, { zBpw1: 0, duration: 0.55, ease: 'power4.out' }, 63.3);
+tl.set(S, { vSlit: 1, vBpw1: 1 }, 163.0);
+tl.to(S, { zSlit: 0, duration: 0.9, ease: 'power4.out' }, 163.2);
+tl.to(S, { zBpw1: 0, duration: 1.1, ease: 'power4.out' }, 165.4);
 
-tl.set(S, { vSensR: 1, vSensRMod: 1 }, 63.9);
-tl.to(S, { zSensR: 0, duration: 0.55, ease: 'power4.out' }, 64.1);
-tl.to(S, { zSensRMod: 0, duration: 0.55, ease: 'power4.out' }, 64.7);
+tl.set(S, { vSensR: 1, vSensRMod: 1 }, 168.4);
+tl.to(S, { zSensR: 0, duration: 0.9, ease: 'power4.out' }, 168.6);
+tl.to(S, { zSensRMod: 0, duration: 1.2, ease: 'power4.out' }, 170.8);
 
-tl.set(S, { vGlass: 1 }, 65.3);
-tl.to(S, { zGlass: 0, duration: 0.7, ease: 'power4.out' }, 65.5);
-tl.set(S, { showLaser: 1 }, 66.4);
-tl.fromTo('#photo-bench-box', { opacity: 0, y: 32 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power4.out' }, 64.8);
-tl.to(['#photo-bench-box', '#asm-checklist'], { opacity: 0, duration: 0.35, ease: 'power2.in' }, 67.6);
+tl.set(S, { vGlass: 1 }, 173.8);
+tl.to(S, { zGlass: 0, duration: 1.3, ease: 'power4.out' }, 174.2);
+tl.set(S, { showLaser: 1 }, 176.2);
+tl.fromTo('#photo-bench-box', { opacity: 0, y: 32 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power4.out' }, 175.8);
+tl.to(['#photo-bench-box', '#asm-checklist'], { opacity: 0, duration: 0.4, ease: 'power2.in' }, 181.2);
 
-// ==================== CH 04: WIRING & PINHOLE ZERO CALIBRATION (68.0 -> 80.0s) ====================
-tl.set(S, { chIdx: 7, autoTrack: 1, showLaser: 1 }, 68.0);
-tl.to(S, { camTheta: -1.35, camPhi: 0.96, camRad: 290, tgtX: 30, tgtY: 0, tgtZ: 24, iDeg: 18, duration: 1.2, ease: 'power3.inOut' }, 68.0);
-showBlock('#ch4-hdr', 68.3, 79.5);
-tl.fromTo('#photo-wire-box', { opacity: 0, y: 32 }, { opacity: 1, y: 0, duration: 0.55, ease: 'power4.out' }, 68.6);
-tl.fromTo('#wiring-card', { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: 0.55, ease: 'power4.out' }, 69.0);
-tl.to('#wiring-card', { opacity: 0, x: 30, duration: 0.35, ease: 'power2.in' }, 73.0);
+// ==================== CH 04: WIRING & PINHOLE ZERO CALIBRATION (181.7 -> 202.1s) ====================
+tl.set(S, { chIdx: 7, autoTrack: 1, showLaser: 1 }, 181.7);
+tl.to(S, { camTheta: -1.35, camPhi: 0.96, camRad: 290, tgtX: 30, tgtY: 0, tgtZ: 24, iDeg: 18, duration: 1.3, ease: 'power3.inOut' }, 181.7);
+showBlock('#ch4-hdr', 182.0, 201.6);
+tl.fromTo('#photo-wire-box', { opacity: 0, y: 32 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power4.out' }, 182.2);
+tl.fromTo('#wiring-card', { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: 0.6, ease: 'power4.out' }, 182.5);
+tl.to('#wiring-card', { opacity: 0, x: 30, duration: 0.4, ease: 'power2.in' }, 192.8);
 
-tl.fromTo('#vid-zero', { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: 0.55, ease: 'power4.out' }, 73.2);
-tl.to(S, { iDeg: 0.0, camTheta: -0.95, camPhi: 0.85, camRad: 260, duration: 3.4, ease: 'power2.inOut' }, 73.6);
-tl.to(['#photo-wire-box', '#vid-zero'], { opacity: 0, duration: 0.4, ease: 'power2.in' }, 79.5);
+// 193.3s: "Now turn the prism until the red laser spot bounces straight back onto the pinhole card"
+tl.fromTo('#vid-zero', { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: 0.6, ease: 'power4.out' }, 193.2);
+tl.to(S, { iDeg: 0.0, camTheta: -0.95, camPhi: 0.85, camRad: 260, duration: 5.5, ease: 'power2.inOut' }, 193.6);
+tl.to(['#photo-wire-box', '#vid-zero'], { opacity: 0, duration: 0.4, ease: 'power2.in' }, 201.6);
 
-// ==================== CH 05: LIVE ANIMATED PYSIDE6 DESKTOP STUDIO (80.0 -> 96.0s) ====================
-tl.set(S, { chIdx: 8 }, 80.0);
-tl.to(S, { rigOpacity: 0.22, camRad: 360, duration: 0.8 }, 80.0);
-tl.to('#scrim-left', { opacity: 0.35, duration: 0.6 }, 80.0);
-showBlock('#ch5-hdr', 80.2, 83.2);
+// ==================== CH 05: LIVE ANIMATED PYSIDE6 DESKTOP STUDIO (202.1 -> 217.5s) ====================
+tl.set(S, { chIdx: 8 }, 202.1);
+tl.to(S, { rigOpacity: 0.22, camRad: 360, duration: 0.8 }, 202.1);
+tl.to('#scrim-left', { opacity: 0.35, duration: 0.6 }, 202.1);
+showBlock('#ch5-hdr', 202.2, 204.5);
 
-tl.fromTo('#gui-stage-wrap', { opacity: 0, scale: 0.92, y: 30 }, { opacity: 1, scale: 1.0, y: 0, duration: 0.75, ease: 'power4.out' }, 80.6);
-tl.set('#gui-cursor', { opacity: 1, left: 420, top: 260 }, 82.2);
+tl.fromTo('#gui-stage-wrap', { opacity: 0, scale: 0.92, y: 30 }, { opacity: 1, scale: 1.0, y: 0, duration: 0.75, ease: 'power4.out' }, 202.4);
+tl.set('#gui-cursor', { opacity: 1, left: 420, top: 260 }, 203.4);
 
-tl.to('#gui-stage-wrap', { scale: 1.18, x: 115, y: 65, duration: 0.85, ease: 'power2.inOut' }, 82.4);
-tl.to('#gui-cursor', { left: 265, top: 102, duration: 0.8, ease: 'power2.inOut' }, 82.5);
-tl.to('#gui-btn-conn', { scale: 0.94, duration: 0.12 }, 83.6);
+// 205.0s: "...and click Connect!"
+tl.to('#gui-stage-wrap', { scale: 1.18, x: 115, y: 65, duration: 0.9, ease: 'power2.inOut' }, 203.6);
+tl.to('#gui-cursor', { left: 265, top: 102, duration: 0.9, ease: 'power2.inOut' }, 203.7);
+tl.to('#gui-btn-conn', { scale: 0.94, duration: 0.12 }, 204.9);
 tl.call(() => {
   const b = document.getElementById('gui-btn-conn');
   b.textContent = 'Connected'; b.className = 'gui-btn active';
@@ -1565,43 +1573,47 @@ tl.call(() => {
     el.textContent = id === 'p-las' ? 'ACTIVE' : 'ONLINE';
     el.className = 'gui-pill ok';
   });
-}, [], 83.8);
-tl.to('#gui-btn-conn', { scale: 1.0, duration: 0.15 }, 83.85);
+}, [], 205.1);
+tl.to('#gui-btn-conn', { scale: 1.0, duration: 0.15 }, 205.15);
 
-tl.to('#gui-stage-wrap', { y: -115, duration: 0.8, ease: 'power2.inOut' }, 85.2);
-tl.to('#gui-cursor', { left: 102, top: 618, duration: 0.75, ease: 'power2.inOut' }, 85.3);
-tl.to('#gui-btn-zp', { backgroundColor: '#DBEAFE', borderColor: '#2563EB', duration: 0.15 }, 86.3);
-tl.to('#gui-cursor', { left: 252, top: 618, duration: 0.55, ease: 'power2.inOut' }, 87.0);
-tl.to('#gui-btn-za', { backgroundColor: '#D1FAE5', borderColor: '#10B981', duration: 0.15 }, 87.7);
+// 209.0s: "Click Set Prism Zero and Set Arm Zero"
+tl.to('#gui-stage-wrap', { y: -115, duration: 0.85, ease: 'power2.inOut' }, 208.2);
+tl.to('#gui-cursor', { left: 102, top: 618, duration: 0.8, ease: 'power2.inOut' }, 208.3);
+tl.to('#gui-btn-zp', { backgroundColor: '#DBEAFE', borderColor: '#2563EB', duration: 0.15 }, 209.5);
+tl.to('#gui-cursor', { left: 252, top: 618, duration: 0.65, ease: 'power2.inOut' }, 210.2);
+tl.to('#gui-btn-za', { backgroundColor: '#D1FAE5', borderColor: '#10B981', duration: 0.15 }, 211.1);
 
-tl.to('#gui-stage-wrap', { scale: 1.0, x: 0, y: 0, duration: 0.9, ease: 'power3.inOut' }, 88.5);
-tl.to('#gui-cursor', { opacity: 0, duration: 0.3 }, 88.5);
-tl.to(S, { guiI: 48.4, guiArm: 36.73, guiCurve: 1.0, duration: 4.4, ease: 'power2.inOut' }, 89.4);
-tl.to('#gui-dots', { opacity: 1, duration: 0.6 }, 92.2);
+// 212.0s: "And see the live prism dial and Snell graph respond..."
+tl.to('#gui-stage-wrap', { scale: 1.0, x: 0, y: 0, duration: 0.9, ease: 'power3.inOut' }, 211.8);
+tl.to('#gui-cursor', { opacity: 0, duration: 0.3 }, 211.8);
+tl.to(S, { guiI: 48.4, guiArm: 36.73, guiCurve: 1.0, duration: 4.0, ease: 'power2.inOut' }, 212.4);
+tl.to('#gui-dots', { opacity: 1, duration: 0.6 }, 214.8);
 tl.call(() => {
   document.getElementById('gui-dial-read').textContent = 'i = 48.4° · Minimum Deviation Locked (n = 1.495)';
-}, [], 93.2);
-tl.to('#gui-stage-wrap', { opacity: 0, scale: 0.94, duration: 0.5, ease: 'power2.in' }, 95.4);
+}, [], 215.4);
+tl.to('#gui-stage-wrap', { opacity: 0, scale: 0.94, duration: 0.5, ease: 'power2.in' }, 216.9);
 
-// ==================== CH 06: EXP 17 & EXP 18 LIVE EVIDENCE (96.0 -> 116.0s) ====================
-tl.set(S, { chIdx: 9, rigOpacity: 1, showLaser: 1, autoTrack: 1 }, 96.0);
-tl.to('#scrim-left', { opacity: 0.72, duration: 0.5 }, 96.0);
-tl.to(S, { camTheta: -0.92, camPhi: 0.76, camRad: 365, tgtX: 102, tgtY: -48, tgtZ: 12, iDeg: 29.3, duration: 0.9, ease: 'power3.out' }, 96.0);
+// ==================== CH 06: EXP 17 & EXP 18 LIVE EVIDENCE (217.5 -> 254.5s) ====================
+tl.set(S, { chIdx: 9, rigOpacity: 1, showLaser: 1, autoTrack: 1 }, 217.5);
+tl.to('#scrim-left', { opacity: 0.72, duration: 0.5 }, 217.5);
+tl.to(S, { camTheta: -0.92, camPhi: 0.76, camRad: 365, tgtX: 102, tgtY: -48, tgtZ: 12, iDeg: 29.3, duration: 1.0, ease: 'power3.out' }, 217.5);
 
-showBlock('#ch6-e17', 96.2, 105.6);
-tl.fromTo('#vid-exp17', { opacity: 0, y: 32 }, { opacity: 1, y: 0, duration: 0.55, ease: 'power4.out' }, 96.4);
-tl.fromTo('#data-panel', { opacity: 0, x: 45 }, { opacity: 1, x: 0, duration: 0.6, ease: 'power4.out' }, 96.4);
+showBlock('#ch6-e17', 217.6, 238.2);
+tl.fromTo('#vid-exp17', { opacity: 0, y: 32 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power4.out' }, 217.8);
+tl.fromTo('#data-panel', { opacity: 0, x: 45 }, { opacity: 1, x: 0, duration: 0.6, ease: 'power4.out' }, 217.8);
 
-tl.to(S, { iDeg: 61.3, duration: 7.4, ease: 'power1.inOut' }, 97.2);
-tl.to('#e17-curve', { attr: { 'stroke-dashoffset': 0 }, duration: 4.5, ease: 'power2.out' }, 97.8);
+// 219–237s: Sweep prism across real Exp 17 range (29.3° -> 61.3°) as 7 measured points + Snell curve draw!
+tl.to(S, { iDeg: 61.3, duration: 14.5, ease: 'power1.inOut' }, 219.0);
+tl.to('#e17-curve', { attr: { 'stroke-dashoffset': 0 }, duration: 6.5, ease: 'power2.out' }, 224.8);
 document.querySelectorAll('.e17-pt').forEach((pt, idx) => {
-  tl.to(pt, { opacity: 1, duration: 0.22 }, 98.2 + idx * 0.52);
+  tl.to(pt, { opacity: 1, duration: 0.25 }, 225.4 + idx * 0.65);
 });
-tl.to('#e17-min-mark', { opacity: 1, duration: 0.45 }, 102.6);
-tl.to('#vid-exp17', { opacity: 0, duration: 0.35 }, 105.6);
+tl.to('#e17-min-mark', { opacity: 1, duration: 0.5 }, 232.0);
+tl.to('#vid-exp17', { opacity: 0, duration: 0.4 }, 238.2);
 
-showBlock('#ch6-e18', 106.0, 115.4);
-tl.fromTo('#photo-exp18-box', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power4.out' }, 106.2);
+// 238.7–254.5s: Exp 18 Critical Angle (TIR)
+showBlock('#ch6-e18', 238.7, 254.0);
+tl.fromTo('#photo-exp18-box', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.55, ease: 'power4.out' }, 238.9);
 tl.call(() => {
   document.getElementById('svg-exp17').style.display = 'none';
   document.getElementById('svg-exp18').style.display = 'block';
@@ -1615,25 +1627,28 @@ tl.call(() => {
   document.getElementById('st3-v').textContent = '1.503';
   document.getElementById('st4-k').textContent = 'SAMPLE RATE';
   document.getElementById('st4-v').textContent = '9.32 Hz';
-}, [], 106.0);
-tl.to(S, { iDeg: 16.0, duration: 6.5, ease: 'power2.inOut' }, 106.5);
-tl.to('#e18-curve', { attr: { 'stroke-dashoffset': 0 }, duration: 4.2, ease: 'power2.out' }, 107.0);
-tl.to('#e18-tir-zone', { opacity: 1, duration: 0.7 }, 110.0);
-tl.to('#e18-ic-mark', { opacity: 1, duration: 0.5 }, 110.4);
-tl.to(['#photo-exp18-box', '#data-panel'], { opacity: 0, duration: 0.45, ease: 'power2.in' }, 115.4);
+}, [], 238.7);
+// Sweep down past ic = 27.9° right at 243.5s ("Suddenly, the exit beam vanishes!")
+tl.to(S, { iDeg: 16.0, duration: 8.5, ease: 'power2.inOut' }, 240.0);
+tl.to('#e18-curve', { attr: { 'stroke-dashoffset': 0 }, duration: 5.0, ease: 'power2.out' }, 240.5);
+tl.to('#e18-tir-zone', { opacity: 1, duration: 0.7 }, 244.4);
+tl.to('#e18-ic-mark', { opacity: 1, duration: 0.5 }, 244.8);
+tl.to(['#photo-exp18-box', '#data-panel'], { opacity: 0, duration: 0.45, ease: 'power2.in' }, 254.0);
 
-// ==================== CH 07: CONCLUSION & RECAP (116.0 -> 126.0s) ====================
-tl.set(S, { chIdx: 10 }, 116.0);
-tl.to('#scrim-left', { opacity: 0.55, duration: 0.6 }, 116.0);
-tl.to('#scrim-bottom', { opacity: 0.85, duration: 0.6 }, 116.0);
-tl.to(S, { camTheta: -0.82, camPhi: 0.92, camRad: 295, tgtX: -12, tgtY: -6, tgtZ: 14, iDeg: 48.6, duration: 1.4, ease: 'power3.out' }, 116.0);
-tl.to(S, { camTheta: -0.22, duration: 8.4, ease: 'none' }, 117.4);
+// ==================== CH 07: CONCLUSION & 4-BEAT RECAP (254.5 -> 265.0s) ====================
+tl.set(S, { chIdx: 10 }, 254.5);
+tl.to('#scrim-left', { opacity: 0.55, duration: 0.6 }, 254.5);
+tl.to('#scrim-bottom', { opacity: 0.85, duration: 0.6 }, 254.5);
+tl.to(S, { camTheta: -0.82, camPhi: 0.92, camRad: 295, tgtX: -12, tgtY: -6, tgtZ: 14, iDeg: 48.6, duration: 1.5, ease: 'power3.out' }, 254.5);
+tl.to(S, { camTheta: -0.22, duration: 8.5, ease: 'none' }, 256.0);
 
-tl.fromTo('#ch7-hdr', { opacity: 0, x: -36 }, { opacity: 1, x: 0, duration: 0.65, ease: 'power4.out' }, 116.6);
-tl.to('#outro-strip', { opacity: 1, duration: 0.2 }, 118.4);
-['#os1', '#os2', '#os3', '#os4'].forEach((id, idx) => {
-  tl.to(id, { opacity: 1, y: 0, duration: 0.5, ease: 'power4.out' }, 118.6 + idx * 0.75);
-});
+tl.fromTo('#ch7-hdr', { opacity: 0, x: -36 }, { opacity: 1, x: 0, duration: 0.65, ease: 'power4.out' }, 254.6);
+tl.to('#outro-strip', { opacity: 1, duration: 0.2 }, 254.7);
+// Exact beat sync: 254.8s Print -> 257.0s Bolt -> 259.0s Zero -> 261.0s Measure!
+tl.to('#os1', { opacity: 1, y: 0, duration: 0.45, ease: 'power4.out' }, 254.8);
+tl.to('#os2', { opacity: 1, y: 0, duration: 0.45, ease: 'power4.out' }, 257.0);
+tl.to('#os3', { opacity: 1, y: 0, duration: 0.45, ease: 'power4.out' }, 259.0);
+tl.to('#os4', { opacity: 1, y: 0, duration: 0.45, ease: 'power4.out' }, 261.0);
 tl.to({}, { duration: 0.1 }, DURATION - 0.1);
 
 // --- 5. AUDIO SYNC, PLAYBACK & DEBUG ---
