@@ -12,6 +12,7 @@ An open-source, 3D-printable manual mini-spectrometer built for **PH 3039** (Sri
 Open any of these directly in a browser (no server needed):
 
 - **[`bom_shopping_list.pdf`](./bom_shopping_list.pdf)** — Printable 2-page shopping list, Sri Lankan suppliers, exact M3 fastener map, and buying checklist (source: [`bom_shopping_list.typ`](./bom_shopping_list.typ)).
+- **[`schematics/system_wiring_schematic.svg`](./schematics/system_wiring_schematic.svg)** & **[`schematics/breadboard_and_pinouts.svg`](./schematics/breadboard_and_pinouts.svg)** — Full circuit schematic, `LM358`/`BPW34`/`BC547` pinouts, and 400-pt breadboard wiring guide.
 - **[`spectrometer_3d_viewer.html`](./spectrometer_3d_viewer.html)** — Interactive Three.js 3D CAD explorer with exploded assembly view, TopOpt/Standard toggle, live laser ray tracing, and USB-only wiring layout.
 - **[`prism_rig_design_report.html`](./prism_rig_design_report.html)** — Interactive 2D Snell/TIR ray-tracing simulator and design rationale.
 
@@ -43,6 +44,10 @@ Open any of these directly in a browser (no server needed):
 │   ├── stl_topopt_group/              # 3 grouped print-shop STL plates + PRINT_SHOP_NOTE.txt
 │   ├── 3mf_ender6/                    # OrcaSlicer .3mf individual & 3-plate bundles + guide
 │   └── step/                          # 11 editable STEP CAD files
+├── schematics/                        # Circuit schematic, IC pinouts & breadboard SVGs
+│   ├── system_wiring_schematic.svg    # Full Arduino Uno + dual AS5600 + LM358 + KY-008 schematic
+│   ├── breadboard_and_pinouts.svg     # LM358 DIP-8, BPW34, BC547/2N2222A & 400-pt breadboard guide
+│   └── generate_schematics.py         # Deterministic SVG schematic generator
 └── reports/                           # PH 3039 Typst lab report, study guide & handbook PDF
 ```
 
@@ -68,6 +73,14 @@ Assemble in this exact sequence so nothing blocks the next part:
 5. **Top optics:** Bolt `07_laser_mount_block` (`2× M3 × 16 mm`, `1× M3 × 10 mm` gentle barrel clamp), `06_arm_slit_head` (`2× M3 × 10 mm`), and `03_sensor_r_diffuser_box` (`2× M3 × 16 mm`, tape one layer of plain white A4 paper across the `18 mm` slot).
 
 ### 3. Wire to Arduino Uno (100% USB Powered)
+
+#### Full Circuit Schematic
+
+![PH 3039 Mini-Spectrometer Full Circuit Schematic](./schematics/system_wiring_schematic.svg)
+
+#### Component Pinouts & 400-pt Breadboard Layout
+
+![Component Pinouts and Breadboard Wiring Guide](./schematics/breadboard_and_pinouts.svg)
 
 | Subsystem | Arduino Uno Pins | Critical Notes |
 |---|---|---|

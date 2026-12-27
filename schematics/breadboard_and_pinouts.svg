@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 860" width="1440" height="860" role="img" aria-label="PH 3039 Mini-Spectrometer — Component Pinouts &amp; Breadboard Wiring Guide">
+  <title>PH 3039 Mini-Spectrometer — Component Pinouts &amp; Breadboard Wiring Guide</title>
+  <defs>
+    <style>
+      .t-title { font-family: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 22px; font-weight: 800; fill: #0F172A; }
+      .t-sub   { font-family: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12.5px; font-weight: 500; fill: #475569; }
+      .t-sec   { font-family: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 13.5px; font-weight: 700; fill: #0F172A; }
+      .t-sec-w { font-family: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 13.5px; font-weight: 700; fill: #FFFFFF; }
+      .t-lbl   { font-family: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11.5px; font-weight: 600; fill: #0F172A; }
+      .t-note  { font-family: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 10.5px; font-weight: 500; fill: #475569; }
+      .t-mono  { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 600; fill: #0F172A; }
+      .t-pin   { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; font-weight: 700; }
+      .t-badge { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10px; font-weight: 700; }
+      .t-b9    { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 9.4px; font-weight: 700; }
+    </style>
+    <pattern id="eng-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#F1F5F9" stroke-width="1"/>
+    </pattern>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#DC2626"/>
+    </marker>
+    <marker id="arr-gnd" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#1E293B"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1440" height="860" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="16" y="74" width="1408" height="770" rx="8" fill="url(#eng-grid)"/>
+
+  <text x="28" y="34" class="t-title">Component Pinouts &amp; 400-pt Breadboard Wiring Guide</text>
+  <text x="28" y="55" class="t-sub">Quick bench reference to avoid the 3 most common wiring mistakes: LM358 pin numbering, BPW34 cathode notch, and BC547 vs 2N2222A leg order.</text>
+  <line x1="16" y1="70" x2="1424" y2="70" stroke="#CBD5E1" stroke-width="1.2"/>
+
+  <rect x="28" y="90" width="460" height="300" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/>
+  <text x="46" y="114" class="t-sec">1. LM358 DIP-8 Pinout (Top View, Notch UP)</text>
+  <text x="46" y="131" class="t-note">Bare 8-pin IC straddles the breadboard center trench.</text>
+
+  <!-- IC Body -->
+  <rect x="206" y="156" width="104" height="174" rx="6" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>
+  <path d="M 244 156 A 14 14 0 0 0 272 156" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.5"/>
+  <circle cx="220" cy="176" r="4.5" fill="#94A3B8"/>
+  <text x="258" y="240" text-anchor="middle" class="t-sec-w">LM358</text>
+  <text x="258" y="257" text-anchor="middle" class="t-badge" fill="#94A3B8">DIP-8</text>
+  <rect x="192" y="175" width="14" height="14" rx="2" fill="#CBD5E1" stroke="#475569" stroke-width="1.2"/>
+  <text x="216" y="186" class="t-badge" fill="#E2E8F0">1</text>
+  <text x="184" y="186" text-anchor="end" class="t-b9" fill="#0D9488">OUT1 → Arduino A1</text>
+  <rect x="192" y="215" width="14" height="14" rx="2" fill="#CBD5E1" stroke="#475569" stroke-width="1.2"/>
+  <text x="216" y="226" class="t-badge" fill="#E2E8F0">2</text>
+  <text x="184" y="226" text-anchor="end" class="t-b9" fill="#0F172A">IN1− ← BPW34#1, 100k</text>
+  <rect x="192" y="255" width="14" height="14" rx="2" fill="#CBD5E1" stroke="#475569" stroke-width="1.2"/>
+  <text x="216" y="266" class="t-badge" fill="#E2E8F0">3</text>
+  <text x="184" y="266" text-anchor="end" class="t-b9" fill="#1E293B">IN1+ → GND</text>
+  <rect x="192" y="295" width="14" height="14" rx="2" fill="#CBD5E1" stroke="#475569" stroke-width="1.2"/>
+  <text x="216" y="306" class="t-badge" fill="#E2E8F0">4</text>
+  <text x="184" y="306" text-anchor="end" class="t-b9" fill="#1E293B">GND  → GND Rail</text>
+  <rect x="310" y="175" width="14" height="14" rx="2" fill="#CBD5E1" stroke="#475569" stroke-width="1.2"/>
+  <text x="300" y="186" text-anchor="end" class="t-badge" fill="#E2E8F0">8</text>
+  <text x="332" y="186" class="t-b9" fill="#DC2626">VCC  → +5V (+0.1µF)</text>
+  <rect x="310" y="215" width="14" height="14" rx="2" fill="#CBD5E1" stroke="#475569" stroke-width="1.2"/>
+  <text x="300" y="226" text-anchor="end" class="t-badge" fill="#E2E8F0">7</text>
+  <text x="332" y="226" class="t-b9" fill="#0D9488">OUT2 → Arduino A2</text>
+  <rect x="310" y="255" width="14" height="14" rx="2" fill="#CBD5E1" stroke="#475569" stroke-width="1.2"/>
+  <text x="300" y="266" text-anchor="end" class="t-badge" fill="#E2E8F0">6</text>
+  <text x="332" y="266" class="t-b9" fill="#0F172A">IN2− ← BPW34#2, 100k</text>
+  <rect x="310" y="295" width="14" height="14" rx="2" fill="#CBD5E1" stroke="#475569" stroke-width="1.2"/>
+  <text x="300" y="306" text-anchor="end" class="t-badge" fill="#E2E8F0">5</text>
+  <text x="332" y="306" class="t-b9" fill="#1E293B">IN2+ → GND</text>
+  <text x="258" y="366" text-anchor="middle" class="t-note" fill="#92400E">Place 0.1 µF ceramic cap right across Pin 8 (+5V) and Pin 4 (GND).</text>
+
+  <rect x="508" y="90" width="424" height="300" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/>
+  <text x="526" y="114" class="t-sec">2. BPW34 Photodiode Polarity (Top View)</text>
+  <text x="526" y="131" class="t-note">Tiny molded corner dot/notch marks the Cathode (K).</text>
+
+  <!-- Clear epoxy DIP-2 package -->
+  <rect x="658" y="148" width="124" height="92" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="2"/>
+  <!-- Silicon active die -->
+  <rect x="688" y="166" width="64" height="56" rx="3" fill="#1E293B" stroke="#0F172A" stroke-width="1.5"/>
+  <rect x="695" y="173" width="50" height="42" rx="2" fill="#334155"/>
+  <!-- Bond wire -->
+  <line x1="720" y1="194" x2="772" y2="194" stroke="#EAB308" stroke-width="1.6"/>
+  <!-- Cathode notch marker on left -->
+  <circle cx="673" cy="162" r="5.5" fill="#DC2626"/>
+  <!-- Two leads -->
+  <rect x="608" y="187" width="50" height="14" rx="2" fill="#CBD5E1" stroke="#475569" stroke-width="1.5"/>
+  <rect x="782" y="187" width="50" height="14" rx="2" fill="#CBD5E1" stroke="#475569" stroke-width="1.5"/>
+
+  <text x="588" y="256" text-anchor="middle" class="t-pin" fill="#DC2626">CATHODE (K)</text>
+  <text x="588" y="271" text-anchor="middle" class="t-note">Notch / Dot side</text>
+  <text x="588" y="286" text-anchor="middle" class="t-b9" fill="#0D9488">→ LM358 P2 / P6</text>
+
+  <text x="852" y="256" text-anchor="middle" class="t-pin" fill="#1E293B">ANODE (A)</text>
+  <text x="852" y="271" text-anchor="middle" class="t-note">Unmarked side</text>
+  <text x="852" y="286" text-anchor="middle" class="t-b9" fill="#1E293B">→ GND Rail</text>
+
+  <rect x="526" y="302" width="388" height="70" rx="6" fill="#FFFBEB" stroke="#D97706" stroke-width="1.1"/>
+  <text x="538" y="322" class="t-badge" fill="#92400E">FAST POLARITY CHECK (02_test_laser_photocells.ino)</text>
+  <text x="538" y="340" class="t-note" fill="#92400E">• Shine the KY-008 laser onto the silicon die.</text>
+  <text x="538" y="356" class="t-note" fill="#92400E">• If ADC reading stays 0, flip the two BPW34 leads (zero risk of damage).</text>
+
+  <rect x="952" y="90" width="460" height="300" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/>
+  <text x="970" y="114" class="t-sec">3. NPN Transistor Pinouts (Flat Face Toward You)</text>
+  <text x="970" y="131" class="t-note">BC547 and 2N2222A have REVERSED Collector/Emitter legs!</text>
+
+  <rect x="1022" y="158" width="96" height="68" rx="6" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>
+  <text x="1070" y="188" text-anchor="middle" class="t-sec-w">BC547</text>
+  <text x="1070" y="206" text-anchor="middle" class="t-badge" fill="#94A3B8">FLAT FACE</text>
+  <rect x="1039" y="226" width="6" height="44" fill="#CBD5E1" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="1042" cy="282" r="12" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.8"/>
+  <text x="1042" y="286" text-anchor="middle" class="t-pin" fill="#DC2626">C</text>
+  <rect x="1067" y="226" width="6" height="44" fill="#CBD5E1" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="1070" cy="282" r="12" fill="#FFFFFF" stroke="#16A34A" stroke-width="1.8"/>
+  <text x="1070" y="286" text-anchor="middle" class="t-pin" fill="#16A34A">B</text>
+  <rect x="1095" y="226" width="6" height="44" fill="#CBD5E1" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="1098" cy="282" r="12" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.8"/>
+  <text x="1098" y="286" text-anchor="middle" class="t-pin" fill="#1E293B">E</text>
+  <text x="1070" y="314" text-anchor="middle" class="t-mono" fill="#0F172A">Left → Right: C · B · E</text>
+  <text x="1070" y="332" text-anchor="middle" class="t-note">C=KY-008 [−] · B=1kΩ → D6 · E=GND</text>
+  <line x1="1182" y1="156" x2="1182" y2="352" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4 4"/>
+
+  <rect x="1246" y="158" width="96" height="68" rx="6" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>
+  <text x="1294" y="188" text-anchor="middle" class="t-sec-w">2N2222A</text>
+  <text x="1294" y="206" text-anchor="middle" class="t-badge" fill="#94A3B8">FLAT FACE</text>
+  <rect x="1263" y="226" width="6" height="44" fill="#CBD5E1" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="1266" cy="282" r="12" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.8"/>
+  <text x="1266" y="286" text-anchor="middle" class="t-pin" fill="#1E293B">E</text>
+  <rect x="1291" y="226" width="6" height="44" fill="#CBD5E1" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="1294" cy="282" r="12" fill="#FFFFFF" stroke="#16A34A" stroke-width="1.8"/>
+  <text x="1294" y="286" text-anchor="middle" class="t-pin" fill="#16A34A">B</text>
+  <rect x="1319" y="226" width="6" height="44" fill="#CBD5E1" stroke="#475569" stroke-width="1.2"/>
+  <circle cx="1322" cy="282" r="12" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.8"/>
+  <text x="1322" y="286" text-anchor="middle" class="t-pin" fill="#DC2626">C</text>
+  <text x="1294" y="314" text-anchor="middle" class="t-mono" fill="#0F172A">Left → Right: E · B · C</text>
+  <text x="1294" y="332" text-anchor="middle" class="t-note">C=KY-008 [−] · B=1kΩ → D6 · E=GND</text>
+
+  <rect x="28" y="410" width="1384" height="422" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/>
+  <text x="46" y="434" class="t-sec">4. Practical 400-pt Mini Breadboard Layout &amp; Bench Wiring Checklist</text>
+  <text x="46" y="451" class="t-note">Keep the 3.3 V encoder wires completely separate from the breadboard's +5 V rail. Female–Female DuPont jumpers plug straight onto downward AS5600 header pins.</text>
+
+  <!-- Breadboard Body -->
+  <rect x="64" y="476" width="840" height="316" rx="12" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2"/>
+  <!-- Top +5V / GND power rails -->
+  <line x1="112" y1="500" x2="876" y2="500" stroke="#DC2626" stroke-width="3"/>
+  <text x="102" y="504" text-anchor="end" class="t-pin" fill="#DC2626">+5V</text>
+  <line x1="112" y1="522" x2="876" y2="522" stroke="#2563EB" stroke-width="3"/>
+  <text x="102" y="526" text-anchor="end" class="t-pin" fill="#1E293B">GND</text>
+
+  <!-- Center DIP trench -->
+  <rect x="86" y="624" width="796" height="22" rx="4" fill="#E2E8F0"/>
+  <text x="512" y="639" text-anchor="middle" class="t-badge" fill="#64748B">BREADBOARD CENTER TRENCH (STRADDLE LM358)</text>
+
+  <!-- Bottom 3.3V / GND rail -->
+  <line x1="112" y1="744" x2="876" y2="744" stroke="#EA580C" stroke-width="3"/>
+  <text x="102" y="748" text-anchor="end" class="t-pin" fill="#EA580C">3.3V</text>
+  <line x1="112" y1="766" x2="876" y2="766" stroke="#2563EB" stroke-width="3"/>
+  <text x="102" y="770" text-anchor="end" class="t-pin" fill="#1E293B">GND</text>
+  <text x="484" y="784" text-anchor="middle" class="t-badge" fill="#EA580C">TIE TOP GND RAIL TO BOTTOM GND RAIL — NEVER TIE +5V TO 3.3V</text>
+
+  <!-- Zone 1: LM358 DIP-8 + Feedback Resistors + 0.1uF Cap -->
+  <rect x="136" y="592" width="154" height="84" rx="6" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>
+  <text x="213" y="629" text-anchor="middle" class="t-sec-w">LM358 DIP-8</text>
+  <text x="213" y="647" text-anchor="middle" class="t-b9" fill="#CBD5E1">Top: P8..P5 · Bot: P1..P4</text>
+  <!-- 100k feedback resistors above & below -->
+  <rect x="136" y="544" width="82" height="24" rx="4" fill="#FEF3C7" stroke="#D97706" stroke-width="1.4"/>
+  <text x="177" y="560" text-anchor="middle" class="t-b9" fill="#92400E">100k P7–P6</text>
+  <rect x="136" y="694" width="82" height="24" rx="4" fill="#FEF3C7" stroke="#D97706" stroke-width="1.4"/>
+  <text x="177" y="710" text-anchor="middle" class="t-b9" fill="#92400E">100k P1–P2</text>
+  <rect x="228" y="544" width="62" height="24" rx="4" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.4"/>
+  <text x="259" y="560" text-anchor="middle" class="t-b9" fill="#9A3412">0.1 µF</text>
+  <text x="213" y="584" text-anchor="middle" class="t-note">Ch 2 (A2) + P8 +5V</text>
+  <text x="213" y="730" text-anchor="middle" class="t-note">Ch 1 (A1) + P3/P4 GND</text>
+
+  <!-- Zone 2: Photodiode JST / Jumper Plugs -->
+  <rect x="336" y="546" width="144" height="62" rx="6" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.6"/>
+  <text x="408" y="568" text-anchor="middle" class="t-badge" fill="#0D9488">BPW34 #2 (Sensor R)</text>
+  <text x="408" y="585" text-anchor="middle" class="t-note">K → LM358 P6 · A → GND</text>
+  <text x="408" y="599" text-anchor="middle" class="t-note">2-pin JST / twisted pair</text>
+
+  <rect x="336" y="662" width="144" height="62" rx="6" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.6"/>
+  <text x="408" y="684" text-anchor="middle" class="t-badge" fill="#0D9488">BPW34 #1 (Arm Slit)</text>
+  <text x="408" y="701" text-anchor="middle" class="t-note">K → LM358 P2 · A → GND</text>
+  <text x="408" y="715" text-anchor="middle" class="t-note">2-pin JST / twisted pair</text>
+
+  <!-- Zone 3: KY-008 NPN Switch -->
+  <rect x="526" y="546" width="160" height="62" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.6"/>
+  <text x="606" y="568" text-anchor="middle" class="t-badge" fill="#DC2626">KY-008 LASER PLUG</text>
+  <text x="606" y="585" text-anchor="middle" class="t-note">[S] → +5V Rail</text>
+  <text x="606" y="599" text-anchor="middle" class="t-note">[−] → NPN Collector (C)</text>
+
+  <rect x="526" y="662" width="160" height="62" rx="6" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.6"/>
+  <text x="606" y="684" text-anchor="middle" class="t-badge" fill="#16A34A">BC547 / 2N2222 + 1kΩ</text>
+  <text x="606" y="701" text-anchor="middle" class="t-note">D6 → 1kΩ → Base (B)</text>
+  <text x="606" y="715" text-anchor="middle" class="t-note">Emitter (E) → GND Rail</text>
+
+  <!-- Zone 4: 5V Buzzer -->
+  <rect x="726" y="584" width="132" height="102" rx="8" fill="#F8FAFC" stroke="#475569" stroke-width="1.8"/>
+  <circle cx="792" cy="624" r="24" fill="#1E293B"/>
+  <circle cx="792" cy="624" r="7" fill="#64748B"/>
+  <text x="792" y="666" text-anchor="middle" class="t-badge" fill="#0F172A">5 V BUZZER</text>
+  <text x="792" y="680" text-anchor="middle" class="t-note">(+)→D7 · (−)→GND</text>
+
+  <!-- Right-side Quick Verification Table -->
+  <rect x="932" y="476" width="456" height="316" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="952" y="502" class="t-sec">Step-by-Step Bring-Up Order (Arduino Sketches)</text>
+  <line x1="952" y1="514" x2="1368" y2="514" stroke="#E2E8F0" stroke-width="1.2"/>
+
+  <text x="952" y="540" class="t-pin" fill="#16A34A">STEP 1 · arduino/01_test_laser</text>
+  <text x="952" y="557" class="t-note">Wire KY-008 + 1 kΩ + NPN on D6. Send '1' at 115200 baud to focus dot.</text>
+
+  <text x="952" y="592" class="t-pin" fill="#0D9488">STEP 2 · arduino/02_test_laser_photocells</text>
+  <text x="952" y="609" class="t-note">Add bare LM358 + 2× BPW34 + 100 kΩ. Confirm A1 &amp; A2 rise under laser.</text>
+  <text x="952" y="624" class="t-note">Dark baseline should sit near 0–20 ADC (not saturated at ~750 ADC).</text>
+
+  <text x="952" y="659" class="t-pin" fill="#2563EB">STEP 3 · arduino/03_test_dual_as5600</text>
+  <text x="952" y="676" class="t-note">Plug both AS5600s onto 3.3 V + GND/DIR + A0/A3 (Prism) &amp; A4/A5 (Arm).</text>
+  <text x="952" y="691" class="t-note">Verify both report ONLINE [OK] with magnet status OK as you turn them.</text>
+
+  <text x="952" y="726" class="t-pin" fill="#0F172A">STEP 4 · arduino/04_spectrometer_full + run_gui.py</text>
+  <text x="952" y="743" class="t-note">Upload main firmware, connect buzzer on D7, then launch python3 run_gui.py.</text>
+  <text x="952" y="766" class="t-badge" fill="#92400E">NOTE: If Prism &amp; Arm readings swap, swap the A0/A3 and A4/A5 wire pairs.</text>
+</svg>
